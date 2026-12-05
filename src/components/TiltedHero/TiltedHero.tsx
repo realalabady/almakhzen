@@ -17,8 +17,11 @@ function arc(bend: number) {
   return (CAMERA - 1 + Math.cos(bend)) / (2 * CAMERA * Math.sin(bend));
 }
 
-// لا تتجاوز البطاقة هذه النسبة من عرض الواجهة، فيبقى للجوال جاران.
-const MAX_WIDTH = 48;
+// سقف عرض البطاقة كنسبة من عرض الواجهة. على الشاشة الضيّقة ترتفع البطاقة
+// إلى عرض الشاشة تقريباً، وإلا بقيت الصورة العريضة (4:1) أصغر من أن تُقرأ.
+const WIDE_MAX = 48;
+const NARROW_MAX = 80;
+const NARROW_AT = 700;
 
 function measure(
   width: number,
@@ -27,11 +30,9 @@ function measure(
   aspect: number,
   gap: number,
   bend: number,
+  maxWidth: number,
 ) {
-  const h = Math.min(
-    (tile / 100) * height,
-    ((MAX_WIDTH / 100) * width) / aspect,
-  );
+  const h = Math.min((tile / 100) * height, ((maxWidth / 100) * width) / aspect);
   const radius = width * arc(bend);
   if (!(h > 0) || !(radius > 0))
     return { columns: 2, sweep: 0, unit: 0, limit: 0 };
@@ -94,19 +95,32 @@ export function TiltedHero({
   const id = React.useId().replace(/[^a-zA-Z0-9]/g, "");
   const orbit = `tgh-o-${id}`;
   const tile = `tgh-t-${id}`;
-  const bend = (Math.min(85, Math.max(5, curve)) * Math.PI) / 180;
-
   const [layout, setLayout] = React.useState<ReturnType<typeof measure> | null>(
     null,
   );
   const [shown, setShown] = React.useState<Record<number, number>>({});
+  const [narrow, setNarrow] = React.useState(false);
+  const maxWidth = narrow ? NARROW_MAX : WIDE_MAX;
+  // البطاقة على الجوال تملأ الشاشة تقريباً، فانحناء عريض يمطّ طرفيها: نفرده.
+  const turnDeg = narrow ? Math.min(curve, 42) : curve;
+  const bend = (Math.min(85, Math.max(5, turnDeg)) * Math.PI) / 180;
 
   React.useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
-      const next = measure(width, height, tileHeight, aspectRatio, gap, bend);
+      const wide = width < NARROW_AT ? NARROW_MAX : WIDE_MAX;
+      setNarrow(width < NARROW_AT);
+      const next = measure(
+        width,
+        height,
+        tileHeight,
+        aspectRatio,
+        gap,
+        bend,
+        wide,
+      );
       setLayout((prev) =>
         prev?.columns === next.columns &&
         prev.sweep === next.sweep &&
@@ -124,9 +138,9 @@ export function TiltedHero({
   }, [images]);
 
   const { columns, sweep, unit, limit } =
-    layout ?? measure(1200, 560, tileHeight, aspectRatio, gap, bend);
+    layout ?? measure(1200, 560, tileHeight, aspectRatio, gap, bend, maxWidth);
 
-  const tileSize = `min(${tileHeight}cqh, ${+(MAX_WIDTH / aspectRatio).toFixed(
+  const tileSize = `min(${tileHeight}cqh, ${+(maxWidth / aspectRatio).toFixed(
     4,
   )}cqw)`;
   const u = (n: number) => `calc(${+n.toFixed(4)} * ${tileSize})`;

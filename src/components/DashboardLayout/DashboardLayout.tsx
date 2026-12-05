@@ -139,6 +139,13 @@ const DashboardLayout: React.FC = () => {
     }).format(price);
   };
 
+  // حالة الدرج محفوظة بين الجلسات، فنغلقه عند أول فتح على الجوال
+  // لئلا يحجب اللوحة كاملة.
+  useEffect(() => {
+    // ضبط صريح لا تبديل: التبديل مرتين (StrictMode) يعيد فتحه
+    if (window.innerWidth <= 992) useStore.setState({ sidebarOpen: false });
+  }, []);
+
   // إغلاق القائمة عند تغيير الصفحة على الجوال
   const handleNavClick = () => {
     if (window.innerWidth <= 992 && sidebarOpen) {

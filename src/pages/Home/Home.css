@@ -76,7 +76,19 @@
 
 @media (max-width: 700px) {
   .hero-copy {
-    --gap: 1.1rem;
+    --gap: 1rem;
+  }
+  /* على الجوال البطاقة تقارب عرض الشاشة، فاللوح لا يحتاج كل هذا الارتفاع */
+  .hero-tilt {
+    height: clamp(300px, 72vw, 420px);
+  }
+  .hero-line {
+    font-size: clamp(1.35rem, 7.2cqw, 2.1rem);
+    padding: 0 16px;
+  }
+  .hero-note {
+    bottom: 12px;
+    font-size: 12px;
   }
 }
 

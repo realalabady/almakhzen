@@ -140,6 +140,7 @@ const Home: React.FC = () => {
           speed={7}
           tileHeight={30}
           aspectRatio={4}
+          gap={30}
           className="hero-tilt"
         >
           <div className="hero-copy">

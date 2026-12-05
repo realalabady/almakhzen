@@ -733,6 +733,27 @@
    📱 RESPONSIVE DESIGN
    ============================================ */
 @media (max-width: 992px) {
+  /* الدرج يقف خارج الشاشة، فلولا القص لجرّ الصفحة أفقياً معه */
+  .dashboard-layout {
+    overflow-x: hidden;
+  }
+
+  .dashboard-main {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* الجداول العريضة تمرّر داخل إطارها بدل أن تمطّ الصفحة */
+  .dashboard-content .table-card,
+  .dashboard-content .table-container,
+  .dashboard-content .cj-orders-table-wrapper,
+  .dashboard-content .data-table,
+  .dashboard-content .recent-orders-table,
+  .dashboard-content .reports-table {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
   .dashboard-sidebar {
     right: -300px;
   }
@@ -761,7 +782,20 @@
 
 @media (max-width: 576px) {
   .dashboard-header {
-    padding: 16px 20px;
+    padding: 12px 14px;
+  }
+
+  .dashboard-content {
+    padding: 14px;
+  }
+
+  /* الشبكات في صفحات اللوحة تنهار إلى عمود واحد على الجوال */
+  .dashboard-content .stats-grid,
+  .dashboard-content .form-row,
+  .dashboard-content .grid-2,
+  .dashboard-content .grid-3,
+  .dashboard-content .grid-4 {
+    grid-template-columns: 1fr;
   }
 
   .page-title {
@@ -770,10 +804,6 @@
 
   .dashboard-header .user-info {
     display: none;
-  }
-
-  .dashboard-content {
-    padding: 20px;
   }
 
   .notification-dropdown {
