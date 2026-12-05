@@ -1,93 +1,111 @@
 /* ============================================================
-   ترفي — نظام التصميم
+   ترفي — نظام التصميم (هوية تقنية)
    المرجع: BRAND.md. لا تضف قيمة لونية أو خطية خارج هذه الطبقة.
    الخطوط محمّلة عبر <link> في index.html.
    ============================================================ */
 
 :root {
   /* ============================================================
-     لوحة العميل: كستنائي، كراميل، زيتوني، قمحي.
-     أربعة ألوان فقط تحمل الصفحة، مع عاجي فاتح للأسطح.
+     لوحة العلامة: أزرق تقني يقود، أحمر للعرض والسعر فقط،
+     رمادي بارد يحمل الأسطح. لا ألوان خارج هذه القائمة.
      ============================================================ */
-  --chestnut: #622b14;
-  --caramel: #995f2f;
-  --olive: #978f66;
-  --wheat: #e4d6a9;
+  --blue: #0099e5;
+  --blue-dark: #0073bf;
+  --blue-light: #26bfff;
+  --blue-wash: #e6f5fd;
+  --red: #ef4444;
+  --red-dark: #c92a2a;
+  --red-wash: #fde8e8;
+  --green: #16a34a;
 
   /* الأسطح */
-  --cream: #fbf8f2;
-  --ivory: #f5efe4;
-  --sand: #ece3d2;
   --paper: #ffffff;
+  --cream: #f9fafb;
+  --ivory: #f3f4f6;
+  --sand: #ededed;
 
   /* الحبر */
-  --ink: #2a1a10;
-  --ink-soft: #6d5c4c;
-  --ink-faint: #9b8a79;
-  --line: rgba(42, 26, 16, 0.14);
-  --line-soft: rgba(42, 26, 16, 0.08);
+  --ink: #231f1e;
+  --ink-soft: #4b5563;
+  --ink-faint: #7c8082;
+  --line: #e5e7eb;
+  --line-soft: #f1f2f4;
 
-  --oxblood: #7a2f25;
-  --ok: #5d6b45;
+  --oxblood: var(--red);
+  --ok: var(--green);
 
   /* أسماء سابقة لا تزال مستعملة في بقية الصفحات ولوحة التحكم */
-  --cocoa: var(--chestnut);
-  --cocoa-deep: #4a2010;
-  --espresso: #2a1a10;
-  --camel: var(--caramel);
-  --cashmere: var(--wheat);
+  --chestnut: var(--blue);
+  --cocoa: var(--blue);
+  --cocoa-deep: var(--blue-dark);
+  --espresso: var(--ink);
+  --caramel: var(--blue-dark);
+  --camel: var(--blue-dark);
+  --olive: var(--ink-soft);
+  --wheat: #ffffff;
+  --cashmere: var(--blue-wash);
   --bone: var(--ivory);
   --bone-deep: var(--sand);
   --bg: var(--cream);
+  --bg-light: var(--ivory);
   --surface: var(--paper);
-  --mid: #b9a98f;
-  --primary: var(--chestnut);
-  --primary-dark: #4a2010;
-  --forest: var(--chestnut);
-  --forest-deep: #2a1a10;
-  --forest-soft: var(--caramel);
-  --amber: var(--caramel);
-  --amber-soft: var(--wheat);
-  --oud: var(--chestnut);
-  --oud-deep: #4a2010;
-  --brass: var(--caramel);
-  --midnight: #2a1a10;
-  --indigo: var(--olive);
-  --accent-blue: var(--olive);
-  --accent-green: var(--ok);
-  --danger: var(--oxblood);
-  --sale: var(--oxblood);
-  --secondary: var(--olive);
-  --success: var(--ok);
-  --warning: var(--caramel);
+  --text: var(--ink);
+  --mid: #9ca3af;
+  --primary: var(--blue);
+  --primary-rgb: 0, 153, 229;
+  --primary-dark: var(--blue-dark);
+  --primary-light: var(--blue-light);
+  --forest: var(--blue);
+  --forest-deep: var(--blue-dark);
+  --forest-soft: var(--blue-light);
+  --amber: var(--blue);
+  --amber-soft: var(--blue-wash);
+  --oud: var(--blue);
+  --oud-deep: var(--blue-dark);
+  --brass: var(--red);
+  --midnight: var(--ink);
+  --indigo: var(--blue-dark);
+  --accent-blue: var(--blue);
+  --accent-green: var(--green);
+  --danger: var(--red);
+  --sale: var(--red);
+  --secondary: var(--ink-soft);
+  --success: var(--green);
+  --warning: #f59e0b;
   --dark: var(--ink);
   --light: var(--cream);
   --gray: var(--ink-soft);
   --border: var(--line);
+  --glass-bg: rgba(255, 255, 255, 0.88);
+  --glass-border: var(--line);
 
-  --display: "Amiri", "Noto Naskh Arabic", Georgia, serif;
-  --sans: "IBM Plex Sans Arabic", "SF Pro Display", "Helvetica Neue", sans-serif;
-  --mono: "IBM Plex Mono", "SF Mono", ui-monospace, monospace;
+  /* خط واحد للواجهة كلها. لا نسخ تحريري ولا أحادي المسافة:
+     متجر إلكترونيات يُقرأ بسرعة، لا مجلّة. */
+  --display: "Tajawal", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --sans: "Tajawal", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --mono: "Tajawal", ui-monospace, monospace;
 
   --measure: 1320px;
-  --gutter: 24px;
-  --section: 96px;
+  --gutter: 20px;
+  --section: 56px;
 
-  --radius-sm: 4px;
+  --radius-sm: 6px;
   --radius: 8px;
   --radius-lg: 14px;
+  --radius-pill: 50px;
 
-  --shadow-sm: 0 1px 2px rgba(42, 26, 16, 0.04);
-  --shadow-md: 0 4px 18px rgba(42, 26, 16, 0.07);
-  --shadow-lg: 0 18px 50px rgba(42, 26, 16, 0.1);
-  --shadow-primary: var(--shadow-md);
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05);
+  --shadow: 0 2px 10px rgba(17, 24, 39, 0.06);
+  --shadow-md: 0 4px 18px rgba(17, 24, 39, 0.08);
+  --shadow-lg: 0 18px 50px rgba(17, 24, 39, 0.12);
+  --shadow-primary: 0 6px 18px rgba(0, 153, 229, 0.25);
   --shadow-success: var(--shadow-md);
   --shadow-danger: var(--shadow-md);
 
-  --gradient-primary: var(--chestnut);
-  --gradient-success: var(--ok);
-  --gradient-danger: var(--oxblood);
-  --gradient-gold: var(--caramel);
+  --gradient-primary: linear-gradient(135deg, var(--blue), var(--blue-dark));
+  --gradient-success: var(--green);
+  --gradient-danger: var(--red);
+  --gradient-gold: var(--blue);
   --gradient-dark: var(--ink);
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -132,12 +150,12 @@ h2 {
   text-wrap: balance;
 }
 
-/* العناوين التحريرية الكبيرة فقط */
+/* العناوين الكبيرة */
 .display {
   font-family: var(--display);
   font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: 0;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
 }
 
 a {
@@ -181,7 +199,6 @@ img {
 .order-total,
 .cart-total {
   font-variant-numeric: tabular-nums;
-  font-family: var(--mono);
   letter-spacing: -0.02em;
 }
 
@@ -210,8 +227,8 @@ textarea {
 }
 
 ::selection {
-  background: var(--oud);
-  color: var(--bone);
+  background: var(--blue);
+  color: #fff;
 }
 
 /* ============================================
@@ -234,10 +251,8 @@ textarea {
 
 /* المواصفة: خط أحادي، صغير، متباعد — يحمل البيانات بدل الأيقونات */
 .meta {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0;
   color: var(--ink-soft);
   font-weight: 500;
 }
@@ -256,11 +271,11 @@ textarea {
 .fold-rule::after {
   content: "";
   position: absolute;
-  inset-inline-start: 18%;
-  top: -3px;
-  width: 22%;
-  height: 1px;
-  background: var(--oud);
+  inset-inline-start: 0;
+  top: 0;
+  width: 64px;
+  height: 3px;
+  background: var(--blue);
 }
 
 .section-head {
@@ -274,9 +289,9 @@ textarea {
 
 .section-head h2 {
   font-family: var(--display);
-  font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+  font-size: clamp(1.25rem, 2.2vw, 1.6rem);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.3;
 }
 
 .section-link {
@@ -301,9 +316,9 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 12px 24px;
-  border-radius: var(--radius);
-  font-weight: 500;
+  padding: 12px 26px;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
   font-size: 15px;
   font-family: var(--sans);
   line-height: 1.2;
@@ -320,12 +335,12 @@ textarea {
 }
 
 .btn-primary {
-  background: var(--ink);
-  color: var(--bone);
+  background: var(--blue);
+  color: #fff;
 }
 
 .btn-primary:hover {
-  background: var(--oud);
+  background: var(--blue-dark);
 }
 
 .btn-secondary {
@@ -344,7 +359,7 @@ textarea {
 }
 
 .btn-success:hover {
-  background: #445c40;
+  background: #13873f;
 }
 
 .btn-outline {
@@ -355,7 +370,7 @@ textarea {
 
 .btn-outline:hover {
   background: var(--ink);
-  color: var(--bone);
+  color: #fff;
 }
 
 .btn-danger {
@@ -364,7 +379,7 @@ textarea {
 }
 
 .btn-danger:hover {
-  background: #74251f;
+  background: var(--red-dark);
 }
 
 .btn-ghost {
@@ -540,17 +555,14 @@ textarea {
   display: inline-block;
   padding: 4px 10px;
   border-radius: 999px;
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
   border: 1px solid transparent;
 }
 
 .badge-primary {
-  background: var(--bone-deep);
-  color: var(--oud);
+  background: var(--blue-wash);
+  color: var(--blue-dark);
 }
 
 .badge-success {
@@ -564,8 +576,8 @@ textarea {
 }
 
 .badge-danger {
-  background: #f6e9e8;
-  color: var(--sale);
+  background: var(--red-wash);
+  color: var(--red-dark);
 }
 
 .badge-info {
@@ -594,12 +606,9 @@ textarea {
 }
 
 .table th {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 12px;
   color: var(--ink-soft);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .table tr:hover {
@@ -613,7 +622,6 @@ textarea {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: saturate(0.82) contrast(1.02);
   transition: transform 900ms var(--ease);
 }
 
@@ -724,7 +732,7 @@ textarea {
 
 .empty-state-title {
   font-family: var(--display);
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
   margin-bottom: 8px;
 }
@@ -755,51 +763,53 @@ textarea {
    المكوّنات نفسها تعمل داخل الفاتح والداكن.
    ============================================ */
 .band {
-  background: var(--chestnut);
-  color: var(--wheat);
-  --ink: #f6eedd;
-  --ink-soft: #d9c9a8;
-  --line: rgba(228, 214, 169, 0.22);
-  --line-soft: rgba(228, 214, 169, 0.12);
-  --paper: var(--caramel);
-  --cream: var(--chestnut);
-  --ivory: var(--chestnut);
-  --bone: var(--chestnut);
-  --sand: #4a2010;
-  --bone-deep: #4a2010;
-  --mid: #b79a74;
+  background: var(--blue);
+  color: #fff;
+  --ink: #ffffff;
+  --ink-soft: rgba(255, 255, 255, 0.82);
+  --line: rgba(255, 255, 255, 0.24);
+  --line-soft: rgba(255, 255, 255, 0.14);
+  --paper: var(--blue-dark);
+  --cream: var(--blue);
+  --ivory: var(--blue);
+  --bone: var(--blue);
+  --sand: var(--blue-dark);
+  --bone-deep: var(--blue-dark);
+  --mid: rgba(255, 255, 255, 0.6);
 }
 
 .band-caramel {
-  background: var(--caramel);
-  --cream: var(--caramel);
-  --ivory: var(--caramel);
-  --bone: var(--caramel);
-  --paper: #a96d39;
+  background: var(--red);
+  --cream: var(--red);
+  --ivory: var(--red);
+  --bone: var(--red);
+  --paper: var(--red-dark);
+  --sand: var(--red-dark);
+  --bone-deep: var(--red-dark);
 }
 
 .band h1,
 .band h2,
 .band h3 {
-  color: var(--wheat);
+  color: #fff;
 }
 
 .band .btn-primary {
-  background: var(--wheat);
-  color: var(--chestnut);
+  background: #fff;
+  color: var(--blue-dark);
 }
 
 .band .btn-primary:hover {
-  background: #f0e6c4;
+  background: #eef6fb;
 }
 
 .band .btn-secondary {
-  border-color: rgba(228, 214, 169, 0.4);
-  color: var(--wheat);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #fff;
 }
 
 .band .btn-secondary:hover {
-  border-color: var(--wheat);
+  border-color: #fff;
 }
 
 /* شريط الحافة الكاملة */

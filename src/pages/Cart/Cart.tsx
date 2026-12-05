@@ -54,9 +54,9 @@ const Cart: React.FC = () => {
         <div className="container">
           <div className="empty-cart">
             <h2>سلة التسوق فارغة</h2>
-            <p>لم تقم بإضافة أي أقمشة إلى سلة التسوق بعد</p>
+            <p>لم تقم بإضافة أي منتجات إلى سلة التسوق بعد</p>
             <Link to="/products" className="btn btn-primary btn-lg">
-              تصفح الأقمشة
+              تصفح المنتجات
             </Link>
           </div>
         </div>

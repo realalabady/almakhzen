@@ -4,23 +4,23 @@ import { useStore } from "../../store/useStore";
 import { useReveal } from "../../hooks/useReveal";
 import "./About.css";
 
-// كيف نختار القماش — معايير لا شعارات. بلا أيقونات (BRAND.md §5).
+// كيف نختار المنتج — معايير لا شعارات.
 const CRITERIA = [
   {
-    k: "الوزن",
-    v: "نكتب الوزن بالغرام للمتر لكل طاقة. الوزن هو ما يقرر إن كان الثوب صيفياً أو شتوياً، لا اسم الموسم على الملصق.",
+    k: "الأصالة",
+    v: "لا ندرج منتجاً إلا من مورّد معروف، ونكتب الضمان ومدّته في صفحة المنتج. المقلّد لا يدخل المتجر مهما كان هامشه.",
   },
   {
-    k: "الوقفة",
-    v: "واقف، نصف وقفة، ربع وقفة، منسدل. نجرّب الطاقة مطويّة قبل أن ندرجها، ونكتب درجتها كما هي.",
+    k: "المواصفة كاملة",
+    v: "السعة، قدرة الشحن بالواط، المنفذ، التوافق، ومدة البطارية — مكتوبة بالأرقام قبل الشراء، لا بعبارات عامة.",
   },
   {
-    k: "بلد النسج",
-    v: "ياباني، كوري، تايواني، تايلندي. البلد مكتوب لأنه يفرق في الملمس والثبات، لا كزينة تسويقية.",
+    k: "السعر الواضح",
+    v: "السعر النهائي ظاهر، والخصم محسوب من السعر السابق الحقيقي. الدفع المرن (تابي وتمارا) متاح على المؤهّل منها.",
   },
   {
-    k: "العرض والطول",
-    v: "عرض الطاقة وطولها مذكوران، حتى يعرف خيّاطك كم ثوباً تكفي قبل القص.",
+    k: "ما بعد البيع",
+    v: "استبدال أو استرجاع خلال ٧ أيام بالحالة الأصلية، ودعم فني يجيب قبل الشراء وبعده.",
   },
 ];
 
@@ -36,25 +36,14 @@ const About: React.FC = () => {
           <div className="reveal">
             <span className="meta about-eyebrow">عن {storeName}</span>
             <h1 className="display about-title">
-              نبيع القماش بمواصفته، لا بوصفه
+              نبيع التقنية بمواصفتها، لا بوصفها
             </h1>
             <p className="about-lede">
-              {storeName} بيت أقمشة ثياب رجالية. نشتري الطاقة من النسّاج،
-              ونجرّبها، ونكتب عنها ما نعرفه بالضبط: الوزن، الوقفة، بلد النسج،
-              العرض. ثم نترك القرار لك ولخيّاطك.
+              {storeName} متجر إلكترونيات: جوالات، تابلت، شواحن ومنصات، كفرات
+              وحمايات، داش كام ومنتجات ذكية. نختار المنتج، ونكتب مواصفته
+              وضمانه كما هي، ثم نترك القرار لك.
             </p>
           </div>
-          <figure className="about-figure reveal">
-            <div className="photo-frame about-photo">
-              <img
-                src="/images/atelier-cloth.jpg"
-                alt="قماش مفرود على طاولة القص"
-                className="photo"
-                width="1200"
-                height="800"
-              />
-            </div>
-          </figure>
         </div>
       </section>
 
@@ -62,7 +51,7 @@ const About: React.FC = () => {
         <div className="container">
           <div className="fold-rule" />
           <div className="criteria">
-            <h2 className="display criteria-title">كيف نختار الطاقة</h2>
+            <h2 className="display criteria-title">كيف نختار المنتج</h2>
             <dl className="criteria-list">
               {CRITERIA.map((c) => (
                 <div key={c.k} className="criteria-row reveal">
@@ -75,33 +64,20 @@ const About: React.FC = () => {
         </div>
       </section>
 
-      <section className="about-band">
-        <div className="photo-frame about-band-photo">
-          <img
-            src="/images/editorial-brown-thobe.jpg"
-            alt="ثوب بني من صوف شتوي"
-            className="photo"
-            loading="lazy"
-            width="1600"
-            height="1067"
-          />
-        </div>
-      </section>
-
       <section className="section">
         <div className="container about-close">
           <div className="reveal">
             <h2 className="display">
-              القماش يُشترى مرة، ويُلبس مئة مرة
+              الجهاز يُشترى مرة، ويُستعمل كل يوم
             </h2>
             <p>
-              لذلك لا نستعجل التشكيلة. ندخل الطاقة إذا استحقت، ونخرجها إذا نزل
-              مستواها، ونكتب لك السبب في وصفها. إن لم تجد ما تبحث عنه، اسأل —
-              غالباً نعرف أين نجده.
+              لذلك لا نستعجل التشكيلة. ندخل المنتج إذا استحق، ونخرجه إذا نزل
+              مستواه أو تكرّرت شكاواه. إن لم تجد ما تبحث عنه، اسأل — غالباً
+              نعرف أين نجده.
             </p>
             <div className="about-actions">
               <Link to="/products" className="btn btn-primary btn-lg">
-                تصفّح الأقمشة
+                تصفّح المنتجات
               </Link>
               <Link to="/contact" className="btn btn-secondary btn-lg">
                 اسألنا

@@ -24,6 +24,7 @@
  */
 
 const admin = require("firebase-admin");
+const { getFirestore } = require("firebase-admin/firestore");
 
 const [storeId, storeName, adminUid, baseUrl] = process.argv.slice(2);
 
@@ -40,7 +41,8 @@ admin.initializeApp({
   projectId: process.env.GCLOUD_PROJECT || process.env.FIREBASE_PROJECT_ID,
 });
 
-const db = admin.firestore();
+// قاعدة Firestore المسمّاة (نفس قيمة VITE_FIREBASE_DATABASE_ID في .env).
+const db = getFirestore(process.env.FIRESTORE_DATABASE_ID || "estore2");
 
 async function main() {
   const rootRef = db.doc(`stores/${storeId}`);

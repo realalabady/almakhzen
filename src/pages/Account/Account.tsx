@@ -544,12 +544,12 @@ const Account: React.FC<AccountProps> = ({ initialTab }) => {
                   {wishlist.length === 0 ? (
                     <div className="empty-state">
                       <h3>القائمة فارغة</h3>
-                      <p>أضف أقمشة للمفضلة لتجدها هنا</p>
+                      <p>أضف منتجات للمفضلة لتجدها هنا</p>
                       <button
                         className="btn btn-primary"
                         onClick={() => navigate("/products")}
                       >
-                        تصفح الأقمشة
+                        تصفح المنتجات
                       </button>
                     </div>
                   ) : (

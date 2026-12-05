@@ -23,6 +23,7 @@
  */
 
 const admin = require("firebase-admin");
+const { getFirestore } = require("firebase-admin/firestore");
 
 // npm يبتلع أي علم `--foo` حتى بعد `--`، فلا يصل إلى السكربت. لذلك الوضع
 // يُمرَّر ككلمة موضعية لا كعلم، والافتراضي آمن: معاينة فقط. علم مبتلَع =
@@ -57,7 +58,8 @@ admin.initializeApp({
   projectId: process.env.GCLOUD_PROJECT || process.env.FIREBASE_PROJECT_ID,
 });
 
-const db = admin.firestore();
+// قاعدة Firestore المسمّاة (نفس قيمة VITE_FIREBASE_DATABASE_ID في .env).
+const db = getFirestore(process.env.FIRESTORE_DATABASE_ID || "estore2");
 
 async function commitInBatches(items, apply) {
   let batch = db.batch();

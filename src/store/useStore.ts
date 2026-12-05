@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Product, CartItem, User, Category } from "../types";
+import type { Product, CartItem, User, Category, Banner } from "../types";
 import { DEFAULT_BUSINESS_INFO } from "../config/business";
 import type { BusinessInfo } from "../config/business";
 
@@ -40,6 +40,10 @@ interface StoreState {
   // Categories (من Firestore)
   categories: Category[];
   setCategories: (categories: Category[]) => void;
+
+  // Banners (من Firestore settings/store.banners)
+  banners: Banner[];
+  setBanners: (banners: Banner[]) => void;
 
   // Products (من Firestore)
   products: Product[];
@@ -159,6 +163,9 @@ export const useStore = create<StoreState>()(
       // Categories
       categories: [],
       setCategories: (categories) => set({ categories }),
+
+      banners: [],
+      setBanners: (banners) => set({ banners }),
 
       // Products
       products: [],

@@ -13,7 +13,7 @@ import {
   increment,
 } from "firebase/firestore";
 import { storeCol, storeDoc, STORE_ID } from "../config/store";
-import type { Product, Category } from "../types";
+import type { Product, Category, Banner } from "../types";
 import { useStore } from "../store/useStore";
 import { buildInvoiceSnapshot } from "../utils/invoice";
 import type { BusinessInfo } from "../config/business";
@@ -129,6 +129,27 @@ export const addCategory = async (
     updatedAt: Timestamp.now(),
   });
   return docRef.id;
+};
+
+/**
+ * يكتب قسماً بمعرّف ثابت (slug) بدل معرّف عشوائي. يُستعمل لاستيراد شجرة
+ * الأقسام الافتراضية: إعادة الاستيراد تحدّث القسم نفسه ولا تُنشئ نسخة ثانية.
+ * merge: true حتى لا يمسح الاستيراد صورة القسم أو تعديلات المسؤول عليه.
+ */
+export const setCategoryWithId = async (
+  id: string,
+  category: Omit<Category, "id">,
+): Promise<void> => {
+  const docRef = storeDoc("categories", id);
+  await setDoc(
+    docRef,
+    {
+      ...category,
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+    },
+    { merge: true },
+  );
 };
 
 export const updateCategory = async (
@@ -309,6 +330,7 @@ export const addProductToFirestore = addProduct;
 export const updateProductInFirestore = updateProduct;
 export const deleteProductFromFirestore = deleteProduct;
 export const addCategoryToFirestore = addCategory;
+export const setCategoryWithIdInFirestore = setCategoryWithId;
 export const updateCategoryInFirestore = updateCategory;
 export const deleteCategoryFromFirestore = deleteCategory;
 export const updateOrderStatusInFirestore = updateOrderStatus;
@@ -504,6 +526,8 @@ export interface StoreSettings {
   // الهوية النظامية والفاتورة. الاسم "business" لا "legal": مستند
   // settings/legal مأخوذ أصلاً لنصوص الصفحات النظامية (الشحن، الاسترجاع...).
   business?: Partial<BusinessInfo>;
+  /** الصور العريضة في الصفحة الرئيسية — يحرّرها المسؤول من لوحة التحكم. */
+  banners?: Banner[];
   updatedAt?: Date;
 }
 

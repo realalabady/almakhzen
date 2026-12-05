@@ -11,6 +11,11 @@ import {
   Mail,
   FileText,
   Upload,
+  Image as ImageIcon,
+  Plus,
+  Trash2,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 import { useStore } from "../../store/useStore";
 import {
@@ -34,6 +39,7 @@ import {
   isValidVatNumber,
 } from "../../config/business";
 import type { BusinessInfo } from "../../config/business";
+import type { Banner } from "../../types";
 import "./Settings.css";
 
 const Settings: React.FC = () => {
@@ -56,6 +62,12 @@ const Settings: React.FC = () => {
     DEFAULT_BUSINESS_INFO,
   );
   const [logoUploading, setLogoUploading] = useState(false);
+
+  // البانرات: الصور العريضة في الصفحة الرئيسية وروابطها.
+  const [banners, setBanners] = useState<Banner[]>([]);
+  const [bannerUploadingId, setBannerUploadingId] = useState<string | null>(
+    null,
+  );
 
   const [shippingSettings, setShippingSettings] = useState({
     freeShippingThreshold: 200,
@@ -128,6 +140,7 @@ const Settings: React.FC = () => {
               ...DEFAULT_BUSINESS_INFO,
               ...settings.business,
             });
+          if (settings.banners) setBanners(settings.banners);
         }
         // Email SMTP settings live in a separate admin-only doc.
         const email = await getEmailSettings();
@@ -158,6 +171,7 @@ const Settings: React.FC = () => {
         notifications: notificationSettings,
         payment: { methods: paymentMethods },
         business: { ...businessSettings, vatNumber: vat },
+        banners: banners.map((b, i) => ({ ...b, order: i + 1 })),
       };
       await updateSettings(settingsData);
       alert("تم حفظ الإعدادات بنجاح");
@@ -189,6 +203,64 @@ const Settings: React.FC = () => {
       alert("تعذّر رفع الشعار. حاول مرة أخرى.");
     } finally {
       setLogoUploading(false);
+    }
+  };
+
+  // ---------- البانرات ----------
+  const addBanner = (placement: Banner["placement"]) =>
+    setBanners((prev) => [
+      ...prev,
+      {
+        id: `banner-${Date.now()}`,
+        image: "",
+        alt: "",
+        link: "/products",
+        placement,
+        active: true,
+        order: prev.length + 1,
+      },
+    ]);
+
+  const patchBanner = (id: string, patch: Partial<Banner>) =>
+    setBanners((prev) =>
+      prev.map((b) => (b.id === id ? { ...b, ...patch } : b)),
+    );
+
+  const removeBanner = (id: string) =>
+    setBanners((prev) => prev.filter((b) => b.id !== id));
+
+  const moveBanner = (id: string, dir: -1 | 1) =>
+    setBanners((prev) => {
+      const i = prev.findIndex((b) => b.id === id);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= prev.length) return prev;
+      const next = [...prev];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+
+  const handleBannerUpload = async (
+    id: string,
+    file: File,
+    field: "image" | "imageMobile",
+  ) => {
+    if (!file.type.startsWith("image/")) {
+      alert("البانر يجب أن يكون صورة.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      alert("حجم الصورة يجب أن يكون أقل من 5 ميجابايت.");
+      return;
+    }
+    setBannerUploadingId(id);
+    try {
+      const url = await uploadImage(file, "storefront");
+      patchBanner(id, { [field]: url } as Partial<Banner>);
+    } catch (error) {
+      console.error("Error uploading banner:", error);
+      alert("تعذّر رفع الصورة. حاول مرة أخرى.");
+    } finally {
+      setBannerUploadingId(null);
     }
   };
 
@@ -320,6 +392,7 @@ const Settings: React.FC = () => {
 
   const tabs = [
     { id: "store", label: "المتجر", icon: Store },
+    { id: "banners", label: "البانرات والصور العريضة", icon: ImageIcon },
     { id: "business", label: "الفاتورة والهوية النظامية", icon: FileText },
     { id: "shipping", label: "الشحن", icon: Truck },
     { id: "notifications", label: "الإشعارات", icon: Bell },
@@ -468,6 +541,179 @@ const Settings: React.FC = () => {
 
           {/* Shipping Settings */}
           {/* Business / legal identity — يُطبع على الفواتير */}
+          {/* Banners */}
+          {activeTab === "banners" && (
+            <div className="settings-card">
+              <div className="card-header">
+                <h2>البانرات والصور العريضة</h2>
+                <p>
+                  صور الواجهة والأشرطة العريضة في الصفحة الرئيسية. كل صورة
+                  تحمل رابطها، فأنت من يقرّر أين تأخذ الزائر: قسم، صفحة عروض،
+                  أو منتج بعينه. المقاس المقترح: 2400×900 للواجهة و 2400×600
+                  للشريط.
+                </p>
+              </div>
+
+              <div className="card-body">
+                <div className="banner-toolbar">
+                  <button
+                    className="btn btn-secondary"
+                    onClick={() => addBanner("hero")}
+                  >
+                    <Plus size={16} /> شريحة واجهة
+                  </button>
+                  <button
+                    className="btn btn-secondary"
+                    onClick={() => addBanner("strip")}
+                  >
+                    <Plus size={16} /> شريط عريض
+                  </button>
+                </div>
+
+                {banners.length === 0 && (
+                  <p className="banner-empty">
+                    لا توجد بانرات بعد. أضف شريحة واجهة لتظهر في أعلى الصفحة
+                    الرئيسية.
+                  </p>
+                )}
+
+                <div className="banner-list">
+                  {banners.map((banner, index) => (
+                    <div key={banner.id} className="banner-row">
+                      <div className="banner-thumb">
+                        {banner.image ? (
+                          <img src={banner.image} alt={banner.alt || "بانر"} />
+                        ) : (
+                          <span>لا صورة</span>
+                        )}
+                      </div>
+
+                      <div className="banner-fields">
+                        <div className="form-row">
+                          <div className="form-group">
+                            <label>الموضع</label>
+                            <select
+                              className="form-select"
+                              value={banner.placement}
+                              onChange={(e) =>
+                                patchBanner(banner.id, {
+                                  placement: e.target
+                                    .value as Banner["placement"],
+                                })
+                              }
+                            >
+                              <option value="hero">
+                                شريحة واجهة (أعلى الصفحة)
+                              </option>
+                              <option value="strip">
+                                شريط عريض (بين الأقسام)
+                              </option>
+                            </select>
+                          </div>
+                          <div className="form-group">
+                            <label>الرابط عند الضغط</label>
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={banner.link}
+                              placeholder="/products?category=phones"
+                              onChange={(e) =>
+                                patchBanner(banner.id, { link: e.target.value })
+                              }
+                            />
+                          </div>
+                        </div>
+
+                        <div className="form-row">
+                          <div className="form-group">
+                            <label>وصف الصورة (للقارئ الآلي)</label>
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={banner.alt}
+                              placeholder="عروض الشواحن حتى ٥٠٪"
+                              onChange={(e) =>
+                                patchBanner(banner.id, { alt: e.target.value })
+                              }
+                            />
+                          </div>
+                          <div className="form-group banner-upload-group">
+                            <label>الصورة</label>
+                            <label className="btn btn-secondary">
+                              {bannerUploadingId === banner.id ? (
+                                <Loader className="spinner" size={16} />
+                              ) : (
+                                <Upload size={16} />
+                              )}
+                              {bannerUploadingId === banner.id
+                                ? "جاري الرفع…"
+                                : "رفع صورة"}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                hidden
+                                disabled={bannerUploadingId === banner.id}
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file)
+                                    handleBannerUpload(
+                                      banner.id,
+                                      file,
+                                      "image",
+                                    );
+                                  e.target.value = "";
+                                }}
+                              />
+                            </label>
+                          </div>
+                        </div>
+
+                        <label className="banner-active">
+                          <input
+                            type="checkbox"
+                            checked={banner.active}
+                            onChange={(e) =>
+                              patchBanner(banner.id, {
+                                active: e.target.checked,
+                              })
+                            }
+                          />
+                          ظاهر في المتجر
+                        </label>
+                      </div>
+
+                      <div className="banner-actions">
+                        <button
+                          className="action-btn"
+                          title="أعلى"
+                          disabled={index === 0}
+                          onClick={() => moveBanner(banner.id, -1)}
+                        >
+                          <ArrowUp size={16} />
+                        </button>
+                        <button
+                          className="action-btn"
+                          title="أسفل"
+                          disabled={index === banners.length - 1}
+                          onClick={() => moveBanner(banner.id, 1)}
+                        >
+                          <ArrowDown size={16} />
+                        </button>
+                        <button
+                          className="action-btn danger"
+                          title="حذف"
+                          onClick={() => removeBanner(banner.id)}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
           {activeTab === "business" && (
             <div className="settings-card">
               <div className="card-header">

@@ -12,10 +12,11 @@ const Products: React.FC = () => {
   const [showFilters, setShowFilters] = useState(false);
 
   const categoryParam = searchParams.get("category");
+  const subcategoryParam = searchParams.get("subcategory");
   const featuredParam = searchParams.get("featured");
   const searchParam = searchParams.get("search");
 
-  // فلترة الأقمشة
+  // فلترة المنتجات
   let filteredProducts = [...products];
 
   // فلتر حسب التصنيف
@@ -27,7 +28,14 @@ const Products: React.FC = () => {
     );
   }
 
-  // فلتر الأقمشة المختارة
+  // فلتر حسب القسم الفرعي
+  if (subcategoryParam) {
+    filteredProducts = filteredProducts.filter(
+      (p) => p.subcategory === subcategoryParam,
+    );
+  }
+
+  // فلتر المنتجات المختارة
   if (featuredParam === "true") {
     filteredProducts = filteredProducts.filter((p) => p.featured);
   }
@@ -67,17 +75,19 @@ const Products: React.FC = () => {
   }
 
   const getPageTitle = () => {
-    if (featuredParam === "true") return "عروض اليوم";
+    if (featuredParam === "true") return "منتجات مميزة";
     if (categoryParam) {
       const cat = categories.find(
         (c) =>
           c.id === categoryParam ||
           c.nameEn.toLowerCase() === categoryParam.toLowerCase(),
       );
+      const sub = cat?.subcategories?.find((x) => x.id === subcategoryParam);
+      if (sub) return sub.name;
       return cat?.name || categoryParam;
     }
     if (activeSearch) return `نتائج البحث: ${activeSearch}`;
-    return "كل الأقمشة";
+    return "كل المنتجات";
   };
 
   return (
@@ -86,7 +96,7 @@ const Products: React.FC = () => {
         {/* Page Header */}
         <div className="page-header">
           <h1>{getPageTitle()}</h1>
-          <p className="meta">{filteredProducts.length} صنف</p>
+          <p className="meta">{filteredProducts.length} منتج</p>
         </div>
 
         {/* Toolbar */}
@@ -140,17 +150,38 @@ const Products: React.FC = () => {
             <ul className="category-list">
               <li>
                 <Link to="/products" className={!categoryParam ? "active" : ""}>
-                  كل الأقمشة
+                  كل المنتجات
                 </Link>
               </li>
               {categories.map((cat) => (
                 <li key={cat.id}>
                   <Link
                     to={`/products?category=${cat.id}`}
-                    className={categoryParam === cat.id ? "active" : ""}
+                    className={
+                      categoryParam === cat.id && !subcategoryParam
+                        ? "active"
+                        : ""
+                    }
                   >
                     {cat.name}
                   </Link>
+                  {categoryParam === cat.id &&
+                    (cat.subcategories || []).length > 0 && (
+                      <ul className="subcategory-list">
+                        {(cat.subcategories || []).map((sub) => (
+                          <li key={sub.id}>
+                            <Link
+                              to={`/products?category=${cat.id}&subcategory=${sub.id}`}
+                              className={
+                                subcategoryParam === sub.id ? "active" : ""
+                              }
+                            >
+                              {sub.name}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                 </li>
               ))}
             </ul>
@@ -166,10 +197,10 @@ const Products: React.FC = () => {
           </div>
         ) : (
           <div className="no-products">
-            <p>لا توجد أقمشة</p>
+            <p>لا توجد منتجات</p>
             {categoryParam && (
               <Link to="/products" className="btn btn-primary">
-                عرض كل الأقمشة
+                عرض كل المنتجات
               </Link>
             )}
           </div>

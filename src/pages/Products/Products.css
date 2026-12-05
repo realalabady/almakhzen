@@ -247,3 +247,27 @@
     font-size: 14px;
   }
 }
+
+.subcategory-list {
+  list-style: none;
+  margin: 4px 0 8px;
+  padding-inline-start: 14px;
+  border-inline-start: 2px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.subcategory-list a {
+  display: block;
+  padding: 5px 8px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  border-radius: var(--radius-sm);
+}
+
+.subcategory-list a:hover,
+.subcategory-list a.active {
+  color: var(--blue);
+  background: var(--blue-wash);
+}

@@ -8,6 +8,53 @@ This document is self-contained. Read it before touching anything under `stores/
 
 ---
 
+## 0. This clone: `almakhzen` on the `estore2` database
+
+Everything below describes the **`(default)`** database. This clone is wired differently:
+
+| | value |
+|---|---|
+| Firebase project | `estore-8f76b` (unchanged — Auth, Storage and Functions are shared) |
+| Web app | `almakhzen` — `1:100931623535:web:9373973f87050908d94b9a` |
+| Firestore database | **`estore2`** (named database, not `(default)`) |
+| Store id | `almakhzen` → `stores/almakhzen/*` inside `estore2` |
+
+The database id is one env var, `VITE_FIREBASE_DATABASE_ID`; empty or `(default)` keeps the old
+behaviour, so the template still works for the `(default)` stores. It is read in
+`src/config/firebase.ts` (`getFirestore(app, DATABASE_ID)`). `firebase.json` carries
+`firestore.database: "estore2"`, so `firebase deploy --only firestore` releases rules and indexes
+to `estore2` and **never touches `(default)`**. The four `functions/scripts/*.js` default to
+`estore2` and accept a `FIRESTORE_DATABASE_ID` override.
+
+`estore2` has the same shape as `(default)`: the same `firestore.rules`, the same
+`firestore.indexes.json`, and `stores/almakhzen` with `settings/store` carrying the same
+`store` / `shipping` / `payment.methods` / `notifications` / `business` blocks. It starts empty —
+no products, orders or customers from any `(default)` store.
+
+### ⚠ Cloud Functions still run against `(default)`
+
+Functions deploy **once per project** and call `admin.firestore()`, which is `(default)` only.
+So for `almakhzen`:
+
+- Every callable (CJ import, Tabby, Tamara, PayPal, Google Merchant, coupons) resolves
+  `stores/almakhzen` in `(default)`, where it does not exist, and fails.
+- `onOrderCreated` / `onOrderUpdated` are v1 triggers bound to `(default)`, so **order e-mails do
+  not fire** for orders written to `estore2`. v1 triggers cannot watch a named database; they must
+  be rewritten as v2 `onDocumentCreated({ database: "estore2", ... })`.
+- Tamara and Tabby are therefore left **disabled** in `stores/almakhzen/settings/store`.
+
+Cash and bank-transfer checkout, the storefront and the whole dashboard work, because they are
+pure client writes.
+
+**Do not deploy this clone's `functions/`.** Its `functions/src` predates the deployed code by a
+long way (no `requireStoreId`, and none of the deployed `alibaba*`, `oto*`, `ngenius*`,
+`paymentGateway*`, `madfu*`, `mispay*`, `coupon*`, `auth*Otp` handlers). Deploying it would delete
+live functions every other store depends on.
+
+---
+
+---
+
 ## 1. Why this exists
 
 Originally every clone pointed at the same flat top-level collections — `products`, `orders`,

@@ -16,10 +16,15 @@ const firebaseConfig = {
   measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
 };
 
+// قاعدة Firestore المسمّاة. المشروع يحوي أكثر من قاعدة؛ كل نشر يختار قاعدته.
+// "(default)" هو المعرّف الحرفي للقاعدة الافتراضية.
+const DATABASE_ID =
+  (import.meta.env.VITE_FIREBASE_DATABASE_ID as string | undefined) || "(default)";
+
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 const analytics = getAnalytics(app);
-export const db = getFirestore(app);
+export const db = getFirestore(app, DATABASE_ID);
 export const auth = getAuth(app);
 export const storage = getStorage(app);
 export { analytics };

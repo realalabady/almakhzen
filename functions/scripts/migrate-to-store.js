@@ -28,6 +28,7 @@
  */
 
 const admin = require("firebase-admin");
+const { getFirestore } = require("firebase-admin/firestore");
 
 const COLLECTIONS = [
   "products",
@@ -66,7 +67,8 @@ admin.initializeApp({
   projectId: process.env.GCLOUD_PROJECT || process.env.FIREBASE_PROJECT_ID,
 });
 
-const db = admin.firestore();
+// قاعدة Firestore المسمّاة (نفس قيمة VITE_FIREBASE_DATABASE_ID في .env).
+const db = getFirestore(process.env.FIRESTORE_DATABASE_ID || "estore2");
 
 async function migrateCollection(name) {
   const sourceSnap = await db.collection(name).get();

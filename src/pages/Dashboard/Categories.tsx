@@ -15,6 +15,17 @@ import {
   Headphones,
   Watch,
   Package,
+  Tablet,
+  BatteryCharging,
+  ShieldCheck,
+  Video,
+  Camera,
+  Home,
+  Baby,
+  Percent,
+  CreditCard,
+  Cpu,
+  DownloadCloud,
 } from "lucide-react";
 import { useStore } from "../../store/useStore";
 
@@ -27,13 +38,25 @@ const iconMap: Record<string, React.ElementType> = {
   Headphones,
   Watch,
   Package,
+  Tablet,
+  BatteryCharging,
+  ShieldCheck,
+  Video,
+  Camera,
+  Home,
+  Baby,
+  Percent,
+  CreditCard,
+  Cpu,
 };
 import {
   subscribeToCategories,
   addCategoryToFirestore,
   updateCategoryInFirestore,
   deleteCategoryFromFirestore,
+  setCategoryWithIdInFirestore,
 } from "../../services/firestore";
+import { DEFAULT_CATEGORIES } from "../../data/defaultCategories";
 import "./Categories.css";
 
 interface CategoryUI {
@@ -69,6 +92,30 @@ const Categories: React.FC = () => {
     nameEn: string;
   } | null>(null);
   const [subFormData, setSubFormData] = useState({ name: "", nameEn: "" });
+  const [importing, setImporting] = useState(false);
+
+  // استيراد شجرة الأقسام الأساسية بمعرّفات ثابتة. يُحدّث الموجود ولا يحذف
+  // شيئاً، فتكراره آمن.
+  const handleImportDefaults = async () => {
+    if (
+      !window.confirm(
+        `سيُضاف ${DEFAULT_CATEGORIES.length} قسماً رئيسياً مع أقسامها الفرعية. ` +
+          "الأقسام الموجودة بنفس المعرّف تُحدَّث، ولا يُحذف أي قسم. متابعة؟",
+      )
+    )
+      return;
+    setImporting(true);
+    try {
+      for (const { id, ...category } of DEFAULT_CATEGORIES) {
+        await setCategoryWithIdInFirestore(id, category);
+      }
+    } catch (error) {
+      console.error("Error importing default categories:", error);
+      window.alert("تعذّر الاستيراد. تأكد من صلاحية حساب المسؤول ثم أعد المحاولة.");
+    } finally {
+      setImporting(false);
+    }
+  };
 
   // الاشتراك في التصنيفات من Firestore (المنتجات تأتي من المتجر المركزي)
   useEffect(() => {
@@ -259,6 +306,19 @@ const Categories: React.FC = () => {
       {/* Page Header */}
       <div className="page-header">
         <div className="header-actions">
+          <button
+            className="btn btn-secondary"
+            onClick={handleImportDefaults}
+            disabled={importing}
+            title="يكتب أقسام المتجر الأساسية وفروعها، ولا يحذف أي قسم قائم"
+          >
+            {importing ? (
+              <Loader className="spinner" size={18} />
+            ) : (
+              <DownloadCloud size={18} />
+            )}
+            استيراد الأقسام الافتراضية
+          </button>
           <button className="btn btn-primary" onClick={() => handleOpenModal()}>
             <Plus size={18} />
             إضافة تصنيف
@@ -426,6 +486,16 @@ const Categories: React.FC = () => {
                     <option value="Gamepad2">🎮 ألعاب</option>
                     <option value="Headphones">🎧 سماعات</option>
                     <option value="Watch">⌚ ساعات</option>
+                    <option value="Tablet">📱 تابلت</option>
+                    <option value="BatteryCharging">🔌 شواحن</option>
+                    <option value="ShieldCheck">🛡️ كفرات وحمايات</option>
+                    <option value="Video">🎥 داش كام</option>
+                    <option value="Camera">📷 كاميرات مراقبة</option>
+                    <option value="Home">🏠 منزل ذكي</option>
+                    <option value="Cpu">🤖 منتجات ذكية</option>
+                    <option value="Baby">🧸 أطفال</option>
+                    <option value="Percent">٪ عروض</option>
+                    <option value="CreditCard">💳 دفع مرن</option>
                     <option value="Package">📦 أخرى</option>
                   </select>
                 </div>

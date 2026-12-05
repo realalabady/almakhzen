@@ -3,20 +3,19 @@ import { Link } from "react-router-dom";
 import { useStore } from "../../store/useStore";
 import "./Footer.css";
 
-// بلا أيقونات: الخدمات تُقال بالكلمة والرقم، لا بالرمز.
 const SERVICE =
-  "شحن ٤ أيام عمل داخل المنطقة الشرقية و٧ أيام لباقي المملكة، ومجاني فوق ٢٥٠ ر.س. استرجاع خلال ٧ أيام على الطاقة غير المقصوصة.";
+  "شحن ٢-٥ أيام عمل لكل مناطق المملكة، ومجاني فوق ٥٠٠ ر.س. استبدال أو استرجاع خلال ٧ أيام على المنتج بحالته الأصلية.";
 
 // السجل التجاري — من businessInfo (الإعدادات)، وقيمه الافتراضية هي أرقام شهادة
 // وزارة التجارة في src/config/business.ts. مصدر واحد مع الفاتورة، فلا يختلف
 // التذييل عن المستند المطبوع.
-const FABRIC_LINKS = [
-  { to: "/products?search=صوف", label: "الأصواف الشتوية" },
-  { to: "/products?search=قطن", label: "القطن الصيفي" },
-  { to: "/products?search=مقلم", label: "المقلّم" },
-  { to: "/products?search=سادة", label: "السادة" },
-  { to: "/products?search=طاقة", label: "الطاقات الكاملة" },
-  { to: "/products", label: "كل الأقمشة" },
+const SHOP_LINKS = [
+  { to: "/products?category=phones", label: "جوالات" },
+  { to: "/products?category=tablets", label: "ايباد وتابلت" },
+  { to: "/products?category=chargers", label: "الشواحن والمنصات" },
+  { to: "/products?category=cases", label: "كفرات وحمايات" },
+  { to: "/products?category=dashcams", label: "داش كام وملحقاتها" },
+  { to: "/products?category=offers", label: "العروض والتخفيضات" },
 ];
 
 const Footer: React.FC = () => {
@@ -40,8 +39,8 @@ const Footer: React.FC = () => {
             <div className="footer-section footer-brand">
               <h3 className="footer-wordmark display">{storeName}</h3>
               <p className="footer-about">
-                بيت أقمشة ثياب رجالية. نختار الطاقة بالوزن والوقفة وبلد النسج،
-                ونكتب مواصفتها كاملة قبل أن تشتريها.
+                متجر إلكترونيات: جوالات أصلية، تابلت، شواحن سريعة، كفرات
+                وحمايات، داش كام ومنتجات ذكية — بمواصفات مكتوبة وأسعار واضحة.
               </p>
               <div className="footer-social">
                 <a href="https://instagram.com" target="_blank" rel="noreferrer">
@@ -57,9 +56,9 @@ const Footer: React.FC = () => {
             </div>
 
             <div className="footer-section">
-              <h4 className="footer-title meta">الأقمشة</h4>
+              <h4 className="footer-title meta">الأقسام</h4>
               <ul className="footer-links">
-                {FABRIC_LINKS.map((l) => (
+                {SHOP_LINKS.map((l) => (
                   <li key={l.label}>
                     <Link to={l.to}>{l.label}</Link>
                   </li>
@@ -166,7 +165,7 @@ const Footer: React.FC = () => {
           <p className="meta">
             © {new Date().getFullYear()} {storeName} · جميع الحقوق محفوظة
           </p>
-          <p className="meta footer-line">قماشٌ يعرف وقفته</p>
+          <p className="meta footer-line">تقنية بدون تعقيد</p>
         </div>
       </div>
     </footer>

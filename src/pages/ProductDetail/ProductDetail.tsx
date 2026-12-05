@@ -136,10 +136,10 @@ const ProductDetail: React.FC = () => {
       <div className="product-detail-page">
         <div className="container">
           <div className="not-found">
-            <h2>القماش غير موجود</h2>
-            <p>عذراً، لم نتمكن من العثور على هذا القماش</p>
+            <h2>المنتج غير موجود</h2>
+            <p>عذراً، لم نتمكن من العثور على هذا المنتج</p>
             <Link to="/products" className="btn btn-primary btn-lg">
-              تصفح الأقمشة
+              تصفح المنتجات
             </Link>
           </div>
         </div>
@@ -151,7 +151,7 @@ const ProductDetail: React.FC = () => {
     ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
     : 0;
 
-  // أقمشة ذات صلة (نفس التصنيف)
+  // منتجات ذات صلة (نفس التصنيف)
   const relatedProducts = products
     .filter((p) => p.category === product.category && p.id !== product.id)
     .slice(0, 4);
@@ -162,7 +162,7 @@ const ProductDetail: React.FC = () => {
         {/* Breadcrumb */}
         <nav className="breadcrumb">
           <Link to="/">الرئيسية</Link>
-          <Link to="/products">الأقمشة</Link>
+          <Link to="/products">المنتجات</Link>
           <Link to={`/products?category=${product.category}`}>
             {categoryName}
           </Link>
@@ -346,7 +346,7 @@ const ProductDetail: React.FC = () => {
               <div className="feature">
                 <div>
                   <strong>ضمان شامل</strong>
-                  <span>ضمان على كل الأقمشة</span>
+                  <span>ضمان على كل المنتجات</span>
                 </div>
               </div>
               <div className="feature">
@@ -390,7 +390,7 @@ const ProductDetail: React.FC = () => {
                     {cleanDescription(product.description)}
                   </p>
                 ) : (
-                  <p>لا يوجد وصف لهذا القماش بعد.</p>
+                  <p>لا يوجد وصف لهذا المنتج بعد.</p>
                 )}
               </div>
             )}
@@ -409,7 +409,7 @@ const ProductDetail: React.FC = () => {
                     </tbody>
                   </table>
                 ) : (
-                  <p>لا توجد مواصفات مضافة لهذا القماش.</p>
+                  <p>لا توجد مواصفات مضافة لهذا المنتج.</p>
                 )}
               </div>
             )}
@@ -445,7 +445,7 @@ const ProductDetail: React.FC = () => {
         {relatedProducts.length > 0 && (
           <div className="related-products">
             <div className="section-header">
-              <h2>أقمشة ذات صلة</h2>
+              <h2>منتجات ذات صلة</h2>
               <Link
                 to={`/products?category=${product.category}`}
                 className="view-all"

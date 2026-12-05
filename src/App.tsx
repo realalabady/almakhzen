@@ -94,8 +94,14 @@ const StoreLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 const App: React.FC = () => {
-  const { setUser, setProducts, setCategories, setStoreInfo, setBusinessInfo } =
-    useStore();
+  const {
+    setUser,
+    setProducts,
+    setCategories,
+    setStoreInfo,
+    setBusinessInfo,
+    setBanners,
+  } = useStore();
   const [loading, setLoading] = useState(true);
 
   // الاشتراك المركزي في المنتجات والتصنيفات وإعدادات المتجر
@@ -109,13 +115,14 @@ const App: React.FC = () => {
     const unsubSettings = subscribeToSettings((settings) => {
       if (settings?.store) setStoreInfo(settings.store);
       if (settings?.business) setBusinessInfo(settings.business);
+      setBanners(settings?.banners || []);
     });
     return () => {
       unsubProducts();
       unsubCategories();
       unsubSettings();
     };
-  }, [setProducts, setCategories, setStoreInfo, setBusinessInfo]);
+  }, [setProducts, setCategories, setStoreInfo, setBusinessInfo, setBanners]);
 
   // الحفاظ على جلسة المستخدم عند تحديث الصفحة
   useEffect(() => {

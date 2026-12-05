@@ -332,7 +332,7 @@ const Checkout: React.FC = () => {
       }
       if (stockErrors.length > 0) {
         alert(
-          "بعض الأقمشة غير متوفرة بالكمية المطلوبة:\n" + stockErrors.join("\n")
+          "بعض المنتجات غير متوفرة بالكمية المطلوبة:\n" + stockErrors.join("\n")
         );
         setTamaraProcessing(false);
         return;
@@ -467,7 +467,7 @@ const Checkout: React.FC = () => {
       }
       if (stockErrors.length > 0) {
         alert(
-          "بعض الأقمشة غير متوفرة بالكمية المطلوبة:\n" + stockErrors.join("\n")
+          "بعض المنتجات غير متوفرة بالكمية المطلوبة:\n" + stockErrors.join("\n")
         );
         setTabbyProcessing(false);
         return;
@@ -615,7 +615,7 @@ const Checkout: React.FC = () => {
       }
       if (stockErrors.length > 0) {
         showToast(
-          "بعض الأقمشة غير متوفرة بالكمية المطلوبة:\n" +
+          "بعض المنتجات غير متوفرة بالكمية المطلوبة:\n" +
             stockErrors.join("\n"),
           "error"
         );
@@ -698,7 +698,7 @@ const Checkout: React.FC = () => {
       }
       if (stockErrors.length > 0) {
         showToast(
-          "بعض الأقمشة غير متوفرة بالكمية المطلوبة:\n" +
+          "بعض المنتجات غير متوفرة بالكمية المطلوبة:\n" +
             stockErrors.join("\n"),
           "error"
         );

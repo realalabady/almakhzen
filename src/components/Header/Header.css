@@ -1,224 +1,303 @@
-/* ترفي — شريط واحد. الارتفاع ≤ 72px. بلا أيقونات. */
+/* ترفي — شريط التنقّل */
 
 .header {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(255, 253, 249, 0.86);
-  backdrop-filter: saturate(150%) blur(14px);
-  -webkit-backdrop-filter: saturate(150%) blur(14px);
+  background: var(--paper);
   border-bottom: 1px solid var(--line);
 }
 
-.bar {
-  height: 72px;
+/* ===== شريط التواصل ===== */
+.topbar {
+  background: var(--blue);
+  color: #fff;
+  font-size: 12px;
+}
+
+.topbar-inner {
+  height: 32px;
   display: flex;
   align-items: center;
-  gap: 32px;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.topbar-phone {
+  white-space: nowrap;
+}
+
+.topbar-phone:hover {
+  text-decoration: underline;
+}
+
+/* ===== الصف الرئيسي ===== */
+.bar {
+  height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
 }
 
 .brand-mark {
-  font-size: 27px;
-  color: var(--ink);
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--blue);
   line-height: 1;
   white-space: nowrap;
 }
 
-.bar-nav {
+.bar-search {
+  flex: 1;
+  max-width: 620px;
   display: flex;
   align-items: center;
-  gap: 26px;
-  margin-inline-end: auto;
+  gap: 10px;
+  padding: 0 14px;
+  height: 42px;
+  background: var(--ivory);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--ink-faint);
+  transition: border-color 180ms var(--ease);
 }
 
-.bar-link {
-  position: relative;
+.bar-search:focus-within {
+  border-color: var(--blue);
+}
+
+.bar-search input {
+  flex: 1;
+  border: none;
+  background: none;
+  outline: none;
   font-size: 14px;
-  color: var(--ink-soft);
-  padding: 6px 0;
-  white-space: nowrap;
-  transition: color 200ms var(--ease);
-}
-
-.bar-link::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 1px;
-  background: var(--camel);
-  transform: scaleX(0);
-  transform-origin: inline-end;
-  transition: transform 280ms var(--ease);
-}
-
-.bar-link:hover {
   color: var(--ink);
 }
 
-.bar-link:hover::after {
-  transform: scaleX(1);
-  transform-origin: inline-start;
+.bar-search button {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--blue);
+  white-space: nowrap;
 }
 
 .bar-actions {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 6px;
+  margin-inline-start: auto;
 }
 
-.bar-cart {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  color: var(--ivory);
-  background: var(--cocoa);
-  padding: 9px 18px;
-  border-radius: 999px;
-  transition: background 200ms var(--ease);
-  white-space: nowrap;
+.icon-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ink);
+  transition: background-color 180ms var(--ease), color 180ms var(--ease);
 }
 
-.bar-cart:hover {
-  background: var(--espresso);
+.icon-btn:hover {
+  background: var(--ivory);
+  color: var(--blue);
 }
 
-.bar-count {
-  font-family: var(--mono);
+.icon-btn.is-cart {
+  background: var(--blue);
+  color: #fff;
+}
+
+.icon-btn.is-cart:hover {
+  background: var(--blue-dark);
+  color: #fff;
+}
+
+.icon-count {
+  position: absolute;
+  top: -2px;
+  inset-inline-start: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--red);
+  color: #fff;
   font-size: 11px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--camel);
 }
 
 .bar-burger {
   display: none;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--ink);
 }
 
-/* ---------- طبقة البحث ---------- */
-.search-layer {
-  position: fixed;
-  inset: 0;
-  top: 72px;
-  z-index: 99;
+/* ===== صف الأقسام ===== */
+.catbar {
+  border-top: 1px solid var(--line);
+  background: var(--paper);
 }
 
-.search-scrim {
-  position: absolute;
-  inset: 0;
-  background: rgba(31, 25, 21, 0.44);
-  border: none;
-  cursor: default;
-  z-index: 0;
-}
-
-.search-panel {
-  position: relative;
-  z-index: 1;
-  background: var(--cream);
-  border-bottom: 1px solid var(--line);
-}
-
-.search-panel form {
+.catbar-inner {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding-block: 26px;
+  gap: 4px;
+  height: 46px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.search-panel input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  border-bottom: 1px solid var(--line);
-  background: transparent;
-  padding: 12px 0;
-  font-family: var(--display);
-  font-size: clamp(20px, 3vw, 30px);
-  color: var(--ink);
+.catbar-inner::-webkit-scrollbar {
+  display: none;
 }
 
-.search-panel input:focus {
-  outline: none;
-  border-color: var(--camel);
+.catbar-item {
+  position: relative;
 }
 
-.search-panel input::placeholder {
-  color: var(--mid);
-}
-
-.search-close {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+.catbar-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  font-size: 13.5px;
+  font-weight: 500;
   color: var(--ink-soft);
+  white-space: nowrap;
+  border-radius: var(--radius-sm);
+  transition: color 180ms var(--ease), background-color 180ms var(--ease);
 }
 
-.search-close:hover {
-  color: var(--ink);
+.catbar-link:hover {
+  color: var(--blue);
+  background: var(--blue-wash);
 }
 
-/* ---------- درج الجوال ---------- */
+.catbar-drop {
+  position: absolute;
+  top: 100%;
+  inset-inline-start: 0;
+  min-width: 220px;
+  padding: 8px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+}
+
+.catbar-drop-link {
+  padding: 8px 12px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.catbar-drop-link:hover {
+  background: var(--ivory);
+  color: var(--blue);
+}
+
+.catbar-drop-link.is-all {
+  font-weight: 700;
+  color: var(--blue);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  margin-bottom: 4px;
+}
+
+/* ===== قائمة الجوال ===== */
 .drawer {
   overflow: hidden;
-  background: var(--cream);
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  background: var(--paper);
 }
 
 .drawer-inner {
   display: flex;
   flex-direction: column;
-  padding-bottom: 12px;
+  padding-block: 10px;
 }
 
-.drawer-link {
-  padding: 14px 0;
-  font-size: 15px;
-  color: var(--ink);
+.drawer-group {
+  display: flex;
+  flex-direction: column;
   border-bottom: 1px solid var(--line-soft);
 }
 
-@media (max-width: 1040px) {
-  .bar-nav {
+.drawer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.drawer-link {
+  flex: 1;
+  padding: 12px 2px;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.drawer-toggle {
+  padding: 10px;
+  color: var(--ink-soft);
+  transition: transform 200ms var(--ease);
+}
+
+.drawer-toggle.is-open {
+  transform: rotate(180deg);
+  color: var(--blue);
+}
+
+.drawer-sub {
+  padding: 9px 16px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.drawer-sub:hover {
+  color: var(--blue);
+}
+
+@media (max-width: 900px) {
+  .catbar {
     display: none;
   }
-
-  .bar {
-    justify-content: space-between;
-    height: 64px;
-    gap: 16px;
-  }
-
   .bar-burger {
-    display: block;
-  }
-
-  .search-layer {
-    top: 64px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
   }
 }
 
-@media (max-width: 520px) {
-  .brand-mark {
-    font-size: 22px;
-  }
-
-  .bar-actions {
-    gap: 14px;
-  }
-
-  .bar-actions .bar-link:first-child {
+@media (max-width: 700px) {
+  .topbar-inner span {
     display: none;
   }
-
-  .bar-cart {
-    padding: 8px 14px;
-    font-size: 13px;
+  .topbar-inner {
+    justify-content: center;
+  }
+  .bar {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 10px;
+    gap: 10px;
+  }
+  .bar-search {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .bar-search button {
+    display: none;
   }
 }

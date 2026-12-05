@@ -151,6 +151,24 @@ export interface Category {
   updatedAt?: Date;
 }
 
+// ==================== Banners ====================
+// الصور العريضة في الصفحة الرئيسية. كل صورة تحمل رابطها، فالمسؤول هو من
+// يقرّر أين تأخذ الزائر: قسم، عرض، أو منتج بعينه.
+
+export interface Banner {
+  id: string;
+  image: string;
+  /** صورة بديلة للجوال (اختياري). */
+  imageMobile?: string;
+  alt: string;
+  /** مسار داخلي مثل /products?category=phones أو رابط خارجي. */
+  link: string;
+  /** hero = شريحة في أعلى الصفحة، strip = شريط عريض بين الأقسام. */
+  placement: "hero" | "strip";
+  active: boolean;
+  order: number;
+}
+
 export interface Subcategory {
   id: string;
   name: string;
