@@ -50,7 +50,6 @@ const Orders = lazy(() => import("./pages/Dashboard/Orders"));
 const Customers = lazy(() => import("./pages/Dashboard/Customers"));
 const Analytics = lazy(() => import("./pages/Dashboard/Analytics"));
 const Settings = lazy(() => import("./pages/Dashboard/Settings"));
-const Messages = lazy(() => import("./pages/Dashboard/Messages"));
 const CJProducts = lazy(() => import("./pages/Dashboard/CJProducts"));
 const CJOrders = lazy(() => import("./pages/Dashboard/CJOrders"));
 const CJSettings = lazy(() => import("./pages/Dashboard/CJSettings"));
@@ -221,7 +220,6 @@ const App: React.FC = () => {
           <Route path="analytics" element={<Analytics />} />
           <Route path="settings" element={<Settings />} />
           <Route path="legal" element={<LegalPages />} />
-          <Route path="messages" element={<Messages />} />
           <Route path="cj-products" element={<CJProducts />} />
           <Route path="cj-orders" element={<CJOrders />} />
           <Route path="cj-settings" element={<CJSettings />} />
