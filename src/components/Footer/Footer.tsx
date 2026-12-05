@@ -1,11 +1,9 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Smartphone, Phone, MessageCircle, ScanLine } from "lucide-react";
-import { useStore } from "../../store/useStore";
+import { useStore, DEFAULT_STORE_INFO } from "../../store/useStore";
 import { DEFAULT_BUSINESS_INFO, crVerifyLink } from "../../config/business";
 import "./Footer.css";
-
-const STORE_PHONE = "+966579396001";
 
 // علامات المنصّات مرسومة هنا مباشرة: lucide لم يعد يوزّع أيقونات العلامات.
 const TIKTOK =
@@ -46,7 +44,7 @@ const PAYMENTS = [
 const Footer: React.FC = () => {
   const { storeInfo, businessInfo } = useStore();
   const storeName = storeInfo.storeName || "المخزن الخاص";
-  const phone = storeInfo.storePhone || STORE_PHONE;
+  const phone = storeInfo.storePhone || DEFAULT_STORE_INFO.storePhone;
   const digits = phone.replace(/[^\d]/g, "");
   // إعدادات Firestore قد تصل بحقول فارغة قبل أول حفظ من اللوحة؛ عندها نعرض
   // قيم الشهادة الافتراضية بدل إخفاء السجل التجاري كلياً.

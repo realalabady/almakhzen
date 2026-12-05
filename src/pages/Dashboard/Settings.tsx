@@ -17,7 +17,7 @@ import {
   ArrowUp,
   ArrowDown,
 } from "lucide-react";
-import { useStore } from "../../store/useStore";
+import { useStore, DEFAULT_STORE_INFO } from "../../store/useStore";
 import {
   getSettings,
   updateSettings,
@@ -65,15 +65,7 @@ const Settings: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("store");
 
-  const [storeSettings, setStoreSettings] = useState({
-    storeName: "متجري",
-    storeEmail: "",
-    storePhone: "",
-    storeAddress: "المملكة العربية السعودية",
-    currency: "SAR",
-    language: "ar",
-    tickerColor: "#111111",
-  });
+  const [storeSettings, setStoreSettings] = useState(DEFAULT_STORE_INFO);
 
   // الهوية النظامية — تُطبع على كل فاتورة، فالقيم الافتراضية هي أرقام الشهادة
   // الحقيقية حتى لا يصدر مستند ناقص قبل أول حفظ.

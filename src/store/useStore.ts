@@ -17,9 +17,9 @@ export interface StoreInfo {
 
 export const DEFAULT_STORE_INFO: StoreInfo = {
   storeName: "متجري",
-  storeEmail: "",
-  storePhone: "",
-  storeAddress: "",
+  storeEmail: "Nawal_mohammed1994@outlook.com",
+  storePhone: "+966534343298",
+  storeAddress: "المملكة العربية السعودية",
   currency: "SAR",
   language: "ar",
   tickerColor: "#111111",
@@ -176,8 +176,17 @@ export const useStore = create<StoreState>()(
 
       // Store info
       storeInfo: DEFAULT_STORE_INFO,
+      // إعدادات Firestore قد تصل بحقول فارغة قبل أول حفظ من اللوحة، فنتجاهلها
+      // حتى لا تمحو بيانات التواصل الافتراضية.
       setStoreInfo: (info) =>
-        set((state) => ({ storeInfo: { ...state.storeInfo, ...info } })),
+        set((state) => ({
+          storeInfo: {
+            ...state.storeInfo,
+            ...(Object.fromEntries(
+              Object.entries(info).filter(([, v]) => v !== "" && v != null),
+            ) as Partial<StoreInfo>),
+          },
+        })),
 
       // Business / legal identity
       businessInfo: DEFAULT_BUSINESS_INFO,
