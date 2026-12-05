@@ -1,28 +1,23 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  ShieldCheck,
-  Truck,
-  BadgePercent,
-  Headset,
-} from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import ProductCard from "../../components/ProductCard/ProductCard";
+import TiltedHero from "../../components/TiltedHero/TiltedHero";
 import { useStore } from "../../store/useStore";
 import type { Banner, Product } from "../../types";
 import "./Home.css";
 
 const ease = [0.22, 1, 0.36, 1] as [number, number, number, number];
-const SLIDE_MS = 6000;
 
-const PROMISES = [
-  { icon: ShieldCheck, title: "منتجات أصلية", note: "بضمان الوكيل" },
-  { icon: Truck, title: "توصيل سريع", note: "شحن لكل المملكة" },
-  { icon: BadgePercent, title: "أسعار منافسة", note: "عروض تتجدد" },
-  { icon: Headset, title: "دعم فني", note: "قبل الشراء وبعده" },
-];
+/** صور مؤقتة للواجهة قبل أن يرفع المسؤول بانراته — تختفي عند أول بانر حقيقي. */
+const SAMPLE_HERO = [
+  "tech-1", "tech-2", "tech-3", "tech-4", "tech-5", "tech-6",
+  "tech-7", "tech-8", "tech-9", "tech-10", "tech-11", "tech-12",
+].map((seed) => ({
+  src: `https://picsum.photos/seed/${seed}/800/450`,
+  alt: "صورة مؤقتة",
+  link: "/products",
+}));
 
 /** رابط البانر قد يكون داخلياً (/products) أو خارجياً (https://…). */
 const BannerLink: React.FC<{
@@ -52,8 +47,9 @@ const BannerLink: React.FC<{
 
 const Home: React.FC = () => {
   const { products, categories, banners } = useStore();
+  // الأقسام التي أظهرها المسؤول فقط (الافتراضي: ظاهر)
+  const shownCategories = categories.filter((c) => c.hidden !== true);
   const reduce = useReducedMotion();
-  const [slide, setSlide] = useState(0);
 
   const heroes = useMemo(
     () =>
@@ -69,20 +65,6 @@ const Home: React.FC = () => {
         .sort((a, b) => a.order - b.order),
     [banners],
   );
-
-  // تبديل تلقائي للشرائح، ويتوقف إن طلب المستخدم تقليل الحركة.
-  useEffect(() => {
-    if (reduce || heroes.length < 2) return;
-    const id = window.setInterval(
-      () => setSlide((i) => (i + 1) % heroes.length),
-      SLIDE_MS,
-    );
-    return () => window.clearInterval(id);
-  }, [reduce, heroes.length]);
-
-  useEffect(() => {
-    if (slide >= heroes.length) setSlide(0);
-  }, [heroes.length, slide]);
 
   const byDate = (a: Product, b: Product) =>
     new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -115,8 +97,6 @@ const Home: React.FC = () => {
     transition: { duration: 0.5, delay: Math.min(i, 6) * 0.05, ease },
   });
 
-  const hero = heroes[slide];
-
   const Shelf: React.FC<{
     title: string;
     items: Product[];
@@ -145,113 +125,39 @@ const Home: React.FC = () => {
   return (
     <div className="home">
       {/* ١. الواجهة: بانرات يرفعها المسؤول، كل واحد برابطه */}
-      {heroes.length > 0 && hero && (
-        <section className="hero">
-          <div className="container">
-            <div className="hero-stage">
-              <AnimatePresence mode="sync">
-                <motion.div
-                  key={hero.id}
-                  className="hero-layer"
-                  initial={reduce ? { opacity: 1 } : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: reduce ? 0 : 0.6, ease }}
-                >
-                  <BannerLink banner={hero} className="hero-link">
-                    <picture>
-                      {hero.imageMobile && (
-                        <source
-                          media="(max-width: 700px)"
-                          srcSet={hero.imageMobile}
-                        />
-                      )}
-                      <img
-                        src={hero.image}
-                        alt={hero.alt || "عرض"}
-                        className="hero-img"
-                        decoding="async"
-                        fetchPriority="high"
-                      />
-                    </picture>
-                  </BannerLink>
-                </motion.div>
-              </AnimatePresence>
-
-              {heroes.length > 1 && (
-                <>
-                  <button
-                    className="hero-arrow is-prev"
-                    aria-label="الشريحة السابقة"
-                    onClick={() =>
-                      setSlide((i) => (i - 1 + heroes.length) % heroes.length)
-                    }
-                  >
-                    <ChevronRight size={20} />
-                  </button>
-                  <button
-                    className="hero-arrow is-next"
-                    aria-label="الشريحة التالية"
-                    onClick={() => setSlide((i) => (i + 1) % heroes.length)}
-                  >
-                    <ChevronLeft size={20} />
-                  </button>
-                  <div className="hero-dots">
-                    {heroes.map((b, i) => (
-                      <button
-                        key={b.id}
-                        className={`hero-dot ${i === slide ? "is-on" : ""}`}
-                        aria-label={`الشريحة ${i + 1}`}
-                        aria-current={i === slide}
-                        onClick={() => setSlide(i)}
-                      />
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
+      <section className="hero">
+        <TiltedHero
+          images={
+            heroes.length > 0
+              ? heroes.map((b) => ({
+                  src: b.image,
+                  alt: b.alt || "عرض",
+                  link: b.link || "/products",
+                }))
+              : SAMPLE_HERO
+          }
+          axis={48}
+          speed={7}
+          tileHeight={30}
+          aspectRatio={4}
+          className="hero-tilt"
+        >
+          <div className="hero-copy">
+            <h1>
+              <span className="hero-line is-up">تقنية بدون تعقيد</span>
+              <span className="hero-line is-down">أصلية وبسعر واضح</span>
+            </h1>
+            <p className="hero-note">
+              {heroes.length > 0
+                ? "اختر أي صورة لتصل إلى عرضها مباشرة."
+                : "صور مؤقتة — ارفع بانراتك من لوحة التحكم ← الإعدادات ← البانرات."}
+            </p>
           </div>
-        </section>
-      )}
-
-      {/* بديل الواجهة قبل رفع أي بانر — لا صور وهمية */}
-      {heroes.length === 0 && (
-        <section className="hero">
-          <div className="container">
-            <div className="hero-fallback">
-              <h1>تقنية بدون تعقيد</h1>
-              <p>
-                جوالات، تابلت، شواحن، كفرات، داش كام ومنتجات ذكية — أصلية
-                وبأسعار واضحة.
-              </p>
-              <Link to="/products" className="btn btn-primary btn-lg">
-                تسوّق الآن
-              </Link>
-              <span className="hero-hint">
-                لإظهار بانر هنا: لوحة التحكم ← الإعدادات ← البانرات.
-              </span>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ٢. الوعود */}
-      <section className="promises">
-        <div className="container promise-row">
-          {PROMISES.map((p) => (
-            <div key={p.title} className="promise">
-              <p.icon size={22} />
-              <div>
-                <strong>{p.title}</strong>
-                <span>{p.note}</span>
-              </div>
-            </div>
-          ))}
-        </div>
+        </TiltedHero>
       </section>
 
-      {/* ٣. الأقسام: من قاعدة البيانات، فما يُضاف من لوحة التحكم يظهر هنا */}
-      {categories.length > 0 && (
+      {/* ٢. الأقسام: من قاعدة البيانات، فما يُضاف من لوحة التحكم يظهر هنا */}
+      {shownCategories.length > 0 && (
         <section className="section-tight cats">
           <div className="container">
             <header className="section-head">
@@ -261,7 +167,7 @@ const Home: React.FC = () => {
               </Link>
             </header>
             <div className="cat-rail">
-              {categories.map((c, i) => (
+              {shownCategories.map((c, i) => (
                 <motion.div key={c.id} {...rise(i)}>
                   <Link to={`/products?category=${c.id}`} className="cat">
                     <span className="cat-thumb">

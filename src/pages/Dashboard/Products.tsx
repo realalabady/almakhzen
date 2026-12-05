@@ -349,18 +349,37 @@ const Products: React.FC = () => {
       let count = 0;
       for (const item of items) {
         if (!item.name || !item.price) continue;
+        // الحقول الاختيارية تُمرَّر فقط إن وُجدت: Firestore يرفض قيمة undefined،
+        // وملف الاستيراد قد يحمل متغيرات ومواصفات وقسماً فرعياً وبيانات المورد.
+        const optional: Partial<Product> = {};
+        if (item.oldPrice) optional.oldPrice = Number(item.oldPrice);
+        if (item.subcategory) optional.subcategory = String(item.subcategory);
+        if (item.specs) optional.specs = item.specs;
+        if (item.brand) optional.brand = String(item.brand);
+        if (Array.isArray(item.features)) optional.features = item.features;
+        if (item.supplierName) optional.supplierName = String(item.supplierName);
+        if (item.supplierUrl) optional.supplierUrl = String(item.supplierUrl);
+        if (item.externalId) optional.externalId = String(item.externalId);
+        if (item.hasVariants && Array.isArray(item.variantTypes)) {
+          optional.hasVariants = true;
+          optional.variantTypes = item.variantTypes;
+          optional.variants = Array.isArray(item.variants) ? item.variants : [];
+        }
+
         await addProductToFirestore({
           name: item.name,
           nameEn: item.nameEn || "",
           description: item.description || "",
           price: Number(item.price),
-          oldPrice: item.oldPrice ? Number(item.oldPrice) : undefined,
           category: item.category || "",
-          images: item.images || ["https://via.placeholder.com/300"],
+          images: item.images?.length
+            ? item.images
+            : ["https://via.placeholder.com/300"],
           stock: Number(item.stock) || 0,
           featured: Boolean(item.featured),
           createdAt: new Date(),
           updatedAt: new Date(),
+          ...optional,
         });
         count++;
       }

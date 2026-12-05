@@ -11,7 +11,7 @@ const node_fetch_1 = __importDefault(require("node-fetch"));
 const PAYPAL_SANDBOX_URL = "https://api-m.sandbox.paypal.com";
 const PAYPAL_LIVE_URL = "https://api-m.paypal.com";
 // Store branding / base URL (configurable so buyers can rebrand via env).
-const STORE_BASE_URL = process.env.STORE_BASE_URL || "https://jabouri-digital-library.web.app";
+const STORE_BASE_URL = process.env.STORE_BASE_URL || "https://almakhzn-al5aas.com";
 const STORE_BRAND = process.env.STORE_BRAND || "My Store";
 // Get PayPal config from environment variables
 function getPayPalConfig() {

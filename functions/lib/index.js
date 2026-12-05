@@ -80,7 +80,7 @@ function wrapError(error) {
 // editing code: set the STORE_BASE_URL env var (or functions config) at deploy.
 const STORE_BASE_URL = process.env.STORE_BASE_URL ||
     ((_a = functions.config().store) === null || _a === void 0 ? void 0 : _a.base_url) ||
-    "https://jabouri-digital-library.web.app";
+    "https://almakhzn-al5aas.com";
 // Generic store brand fallback (buyer overrides via settings/store.storeName).
 const STORE_BRAND_FALLBACK = process.env.STORE_BRAND || ((_b = functions.config().store) === null || _b === void 0 ? void 0 : _b.brand) || "My Store";
 /**

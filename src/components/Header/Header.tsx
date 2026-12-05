@@ -9,6 +9,9 @@ import {
   Menu,
   X,
   ChevronDown,
+  Gift,
+  Truck,
+  Tag,
 } from "lucide-react";
 import { useStore } from "../../store/useStore";
 import "./Header.css";
@@ -19,8 +22,20 @@ import "./Header.css";
  * الأقسام تأتي من Firestore مباشرة، وكل قسم له أقسامه الفرعية في قائمة منسدلة،
  * فما يضيفه المسؤول في اللوحة يظهر هنا بلا تعديل كود.
  */
+/** عدد الأقسام الظاهرة في الشريط قبل أن تنتقل البقية إلى «المزيد». */
+const CATBAR_MAX = 5;
+const MORE = "__more__";
+
+/** شريط الإعلانات الأحمر أسفل القائمة — نفس رسائل الموقع. */
+const ANNOUNCEMENTS = [
+  { icon: Gift, text: "استمتع بالتسوق الآن واحصل على خصم حصري على أول طلب" },
+  { icon: Truck, text: "احصل على شحن مجاني عند شرائك بمبلغ ٥٠٠ ريال وما فوق" },
+  { icon: Tag, text: "أحدث العروض والتخفيضات، تسوق الآن بأفضل الأسعار" },
+];
+
 const Header: React.FC = () => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [openCat, setOpenCat] = useState<string | null>(null);
   const { cart, user, wishlist, searchQuery, setSearchQuery, storeInfo, categories } =
     useStore();
@@ -29,35 +44,60 @@ const Header: React.FC = () => {
   const reduce = useReducedMotion();
 
   const cartCount = cart.reduce((n, item) => n + item.quantity, 0);
-  const storeName = storeInfo.storeName || "ترفي";
+  const storeName = storeInfo.storeName || "المخزن الخاص";
   const phone = storeInfo.storePhone;
 
   useEffect(() => {
     setMenuOpen(false);
     setOpenCat(null);
+    setSearchOpen(false);
   }, [location.pathname, location.search]);
 
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
+    setSearchOpen(false);
     navigate(`/products?search=${encodeURIComponent(searchQuery)}`);
   };
 
   return (
-    <header className="header">
-      {/* ١. شريط التواصل */}
-      <div className="topbar">
-        <div className="container topbar-inner">
-          <span>شحن مجاني للطلبات فوق ٥٠٠ ريال</span>
-          {phone && (
-            <a href={`tel:${phone}`} className="topbar-phone">
-              تواصل معنا: {phone}
-            </a>
-          )}
+    <>
+      {/* ١. شريط الإعلانات — أعلى الصفحة كلها */}
+      <div
+        className="ticker"
+        aria-label="إعلانات المتجر"
+        style={{ background: storeInfo.tickerColor || "#111111" }}
+      >
+        <div className="ticker-track">
+          {[0, 1].map((copy) => (
+            <div className="ticker-run" key={copy} aria-hidden={copy === 1}>
+              {ANNOUNCEMENTS.map(({ icon: Icon, text }) => (
+                <span className="ticker-item" key={text}>
+                  <Icon size={18} />
+                  {text}
+                </span>
+              ))}
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* ٢. الصف الرئيسي */}
+      {/* ٢. شريط التواصل — لا يُرسم شريط فارغ إن لم يُضبط الرقم في اللوحة */}
+      {phone && (
+        <div className="topbar">
+          <div className="container topbar-inner">
+            <a
+              href={`tel:${phone.replace(/\s+/g, "")}`}
+              className="topbar-phone"
+            >
+              تواصل معنا: <bdi dir="ltr">{phone}</bdi>
+            </a>
+          </div>
+        </div>
+      )}
+
+      {/* ٢. الصف الرئيسي — وحده يلتصق بأعلى الشاشة */}
+      <header className="header">
       <div className="container bar">
         <button
           className="bar-burger"
@@ -69,20 +109,8 @@ const Header: React.FC = () => {
         </button>
 
         <Link to="/" className="brand" aria-label={storeName}>
-          <span className="brand-mark">{storeName}</span>
+          <img className="brand-logo" src="/logo.png" alt={storeName} />
         </Link>
-
-        <form onSubmit={submitSearch} role="search" className="bar-search">
-          <Search size={18} />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="ابحث عن جوال، شاحن، كفر…"
-            aria-label="ابحث في المتجر"
-          />
-          <button type="submit">بحث</button>
-        </form>
 
         <div className="bar-actions">
           <Link to="/account" className="icon-btn" aria-label="المفضلة">
@@ -91,6 +119,15 @@ const Header: React.FC = () => {
               <span className="icon-count">{wishlist.length}</span>
             )}
           </Link>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setSearchOpen((o) => !o)}
+            aria-expanded={searchOpen}
+            aria-label="بحث"
+          >
+            <Search size={20} />
+          </button>
           <Link
             to={user ? "/account" : "/login"}
             className="icon-btn"
@@ -105,13 +142,34 @@ const Header: React.FC = () => {
         </div>
       </div>
 
-      {/* ٣. صف الأقسام */}
+      {/* صف البحث — يفتحه زر البحث، كما في الموقع */}
+      {searchOpen && (
+        <div className="searchrow">
+          <form
+            onSubmit={submitSearch}
+            role="search"
+            className="container bar-search"
+          >
+            <Search size={18} />
+            <input
+              type="search"
+              autoFocus
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="ابحث عن جوال، شاحن، كفر…"
+              aria-label="ابحث في المتجر"
+            />
+            <button type="submit">بحث</button>
+          </form>
+        </div>
+      )}
+
+      {/* ٣. صف الأقسام — خمسة أقسام ثم «المزيد»، كما في الموقع */}
+      </header>
+
       <nav className="catbar" aria-label="الأقسام">
         <div className="container catbar-inner">
-          <Link to="/products" className="catbar-link">
-            كل المنتجات
-          </Link>
-          {categories.map((c) => {
+          {categories.slice(0, CATBAR_MAX).map((c) => {
             const subs = c.subcategories || [];
             return (
               <div
@@ -146,6 +204,35 @@ const Header: React.FC = () => {
               </div>
             );
           })}
+
+          {categories.length > CATBAR_MAX && (
+            <div
+              className="catbar-item"
+              onMouseEnter={() => setOpenCat(MORE)}
+              onMouseLeave={() => setOpenCat(null)}
+            >
+              <span className="catbar-link">
+                المزيد
+                <ChevronDown size={14} />
+              </span>
+              {openCat === MORE && (
+                <div className="catbar-drop">
+                  <Link to="/products" className="catbar-drop-link is-all">
+                    كل المنتجات
+                  </Link>
+                  {categories.slice(CATBAR_MAX).map((c) => (
+                    <Link
+                      key={c.id}
+                      to={`/products?category=${c.id}`}
+                      className="catbar-drop-link"
+                    >
+                      {c.name}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </nav>
 
@@ -210,7 +297,7 @@ const Header: React.FC = () => {
           </motion.nav>
         )}
       </AnimatePresence>
-    </header>
+    </>
   );
 };
 

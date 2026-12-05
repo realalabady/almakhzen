@@ -519,3 +519,84 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ===== حقل اختيار اللون ===== */
+.color-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.color-field input[type="text"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.color-field .color-swatch {
+  width: 48px;
+  height: 42px;
+  flex: none;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+
+.color-field .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* ===== رمز التحقق من السجل التجاري ===== */
+.cr-verify-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.cr-verify-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.cr-verify-qr {
+  flex: none;
+  width: 110px;
+  height: 110px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.cr-verify-test {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--primary);
+  word-break: break-all;
+}
+
+.cr-verify-input .form-hint code {
+  padding: 1px 5px;
+  background: var(--light);
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+@media (max-width: 640px) {
+  .cr-verify-field {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .cr-verify-qr {
+    align-self: center;
+  }
+}
+
+/* حقل الرابط الخام تحت قائمة الوجهات الجاهزة */
+.banner-link-raw {
+  margin-top: 8px;
+  font-size: 13px;
+}

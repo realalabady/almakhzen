@@ -1,18 +1,22 @@
-/* ترفي — بطاقة منتج */
+/* المخزن الخاص — بطاقة منتج */
 
 .product-card {
   display: flex;
   flex-direction: column;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  transition: box-shadow 200ms var(--ease), border-color 200ms var(--ease);
+  transition:
+    box-shadow 240ms var(--ease),
+    border-color 240ms var(--ease),
+    transform 240ms var(--ease);
 }
 
 .product-card:hover {
-  border-color: #d7dbe0;
+  border-color: var(--line);
   box-shadow: var(--shadow-md);
+  transform: translateY(-3px);
 }
 
 .product-media {
@@ -23,7 +27,7 @@
   display: block;
   position: relative;
   aspect-ratio: 1 / 1;
-  background: var(--sand);
+  background: var(--cream);
 }
 
 .product-image .photo {

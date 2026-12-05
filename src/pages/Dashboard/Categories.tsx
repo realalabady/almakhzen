@@ -26,6 +26,10 @@ import {
   CreditCard,
   Cpu,
   DownloadCloud,
+  Eye,
+  EyeOff,
+  ImagePlus,
+  X,
 } from "lucide-react";
 import { useStore } from "../../store/useStore";
 
@@ -57,6 +61,7 @@ import {
   setCategoryWithIdInFirestore,
 } from "../../services/firestore";
 import { DEFAULT_CATEGORIES } from "../../data/defaultCategories";
+import { uploadImage } from "../../services/storage";
 import "./Categories.css";
 
 interface CategoryUI {
@@ -64,6 +69,8 @@ interface CategoryUI {
   name: string;
   nameEn: string;
   icon: string;
+  image: string;
+  hidden: boolean;
   productsCount: number;
   subcategories: { id: string; name: string; productsCount: number }[];
   order: number;
@@ -83,7 +90,10 @@ const Categories: React.FC = () => {
     name: "",
     nameEn: "",
     icon: "",
+    image: "",
+    hidden: false,
   });
+  const [imageUploading, setImageUploading] = useState(false);
   const [showSubModal, setShowSubModal] = useState(false);
   const [subParentId, setSubParentId] = useState<string | null>(null);
   const [editingSub, setEditingSub] = useState<{
@@ -127,6 +137,11 @@ const Categories: React.FC = () => {
           name: c.name,
           nameEn: c.nameEn || "",
           icon: c.icon || "Package",
+          image:
+            c.image ||
+            DEFAULT_CATEGORIES.find((d) => d.id === c.id)?.image ||
+            "",
+          hidden: c.hidden === true,
           productsCount: currentProducts.filter((p) => p.category === c.id)
             .length,
           subcategories: (c.subcategories || []).map((sub) => ({
@@ -161,10 +176,18 @@ const Categories: React.FC = () => {
         name: category.name,
         nameEn: category.nameEn,
         icon: category.icon,
+        image: category.image,
+        hidden: category.hidden,
       });
     } else {
       setEditingCategory(null);
-      setFormData({ name: "", nameEn: "", icon: "Package" });
+      setFormData({
+        name: "",
+        nameEn: "",
+        icon: "Package",
+        image: "",
+        hidden: false,
+      });
     }
     setShowModal(true);
   };
@@ -179,6 +202,8 @@ const Categories: React.FC = () => {
           name: formData.name,
           nameEn: formData.nameEn,
           icon: formData.icon,
+          image: formData.image,
+          hidden: formData.hidden,
           updatedAt: new Date(),
         });
       } else {
@@ -186,7 +211,8 @@ const Categories: React.FC = () => {
           name: formData.name,
           nameEn: formData.nameEn,
           icon: formData.icon,
-          image: "",
+          image: formData.image,
+          hidden: formData.hidden,
           order: categories.length,
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -198,6 +224,41 @@ const Categories: React.FC = () => {
       alert("حدث خطأ أثناء حفظ التصنيف");
     } finally {
       setLoading(false);
+    }
+  };
+
+  // صورة القسم: نفس حدود رفع الصور في بقية اللوحة (صورة فقط، أقل من 5MB).
+  const handleImageUpload = async (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      alert("الملف يجب أن يكون صورة (WebP أو PNG أو JPG).");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      alert("حجم الصورة يجب أن يكون أقل من 5 ميجابايت.");
+      return;
+    }
+    setImageUploading(true);
+    try {
+      const url = await uploadImage(file, "categories");
+      setFormData((prev) => ({ ...prev, image: url }));
+    } catch (error) {
+      console.error("Error uploading category image:", error);
+      alert("تعذّر رفع الصورة. حاول مرة أخرى.");
+    } finally {
+      setImageUploading(false);
+    }
+  };
+
+  // إظهار/إخفاء القسم من الصفحة الرئيسية دون حذفه
+  const handleToggleHidden = async (category: CategoryUI) => {
+    try {
+      await updateCategoryInFirestore(category.id, {
+        hidden: !category.hidden,
+        updatedAt: new Date(),
+      });
+    } catch (error) {
+      console.error("Error toggling category visibility:", error);
+      alert("تعذّر تغيير حالة الظهور.");
     }
   };
 
@@ -360,15 +421,42 @@ const Categories: React.FC = () => {
                     </button>
                   </div>
                   <span className="category-icon">
-                    <IconComponent size={20} />
+                    {category.image ? (
+                      <img
+                        src={category.image}
+                        alt={category.name}
+                        className="category-thumb"
+                      />
+                    ) : (
+                      <IconComponent size={20} />
+                    )}
                   </span>
                   <div className="category-info">
-                    <span className="category-name">{category.name}</span>
+                    <span className="category-name">
+                      {category.name}
+                      {category.hidden && (
+                        <span className="category-flag">مخفي</span>
+                      )}
+                    </span>
                     <span className="category-count">
                       {category.productsCount} منتج
                     </span>
                   </div>
                   <div className="category-actions">
+                    <button
+                      className={`action-btn${category.hidden ? " muted" : ""}`}
+                      title={
+                        category.hidden
+                          ? "مخفي من الصفحة الرئيسية — اضغط للإظهار"
+                          : "ظاهر في الصفحة الرئيسية — اضغط للإخفاء"
+                      }
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleToggleHidden(category);
+                      }}
+                    >
+                      {category.hidden ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
                     <button
                       className="action-btn"
                       onClick={(e) => {
@@ -498,6 +586,66 @@ const Categories: React.FC = () => {
                     <option value="CreditCard">💳 دفع مرن</option>
                     <option value="Package">📦 أخرى</option>
                   </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">
+                    صورة القسم (تظهر في الصفحة الرئيسية)
+                  </label>
+                  <div className="cat-image-field">
+                    {formData.image ? (
+                      <div className="cat-image-preview">
+                        <img src={formData.image} alt="صورة القسم" />
+                        <button
+                          type="button"
+                          className="cat-image-remove"
+                          title="حذف الصورة"
+                          onClick={() =>
+                            setFormData({ ...formData, image: "" })
+                          }
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="cat-image-blank">
+                        <ImagePlus size={22} />
+                      </span>
+                    )}
+                    <label className="btn btn-outline cat-image-btn">
+                      {imageUploading ? (
+                        <Loader className="spinner" size={16} />
+                      ) : (
+                        <ImagePlus size={16} />
+                      )}
+                      {formData.image ? "تغيير الصورة" : "رفع صورة"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        hidden
+                        disabled={imageUploading}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleImageUpload(file);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </div>
+                  <p className="form-hint">
+                    يُفضّل صورة مربعة. بدون صورة يظهر الحرف الأول من اسم القسم.
+                  </p>
+                </div>
+                <div className="form-group">
+                  <label className="cat-visible-row">
+                    <input
+                      type="checkbox"
+                      checked={!formData.hidden}
+                      onChange={(e) =>
+                        setFormData({ ...formData, hidden: !e.target.checked })
+                      }
+                    />
+                    إظهار القسم في الصفحة الرئيسية
+                  </label>
                 </div>
               </div>
               <div className="modal-footer">

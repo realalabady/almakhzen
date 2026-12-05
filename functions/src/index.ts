@@ -55,7 +55,7 @@ function wrapError(error: unknown): never {
 const STORE_BASE_URL =
   process.env.STORE_BASE_URL ||
   functions.config().store?.base_url ||
-  "https://jabouri-digital-library.web.app";
+  "https://almakhzn-al5aas.com";
 
 // Generic store brand fallback (buyer overrides via settings/store.storeName).
 const STORE_BRAND_FALLBACK =

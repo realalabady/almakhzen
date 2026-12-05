@@ -145,6 +145,8 @@ export interface Category {
   nameEn: string;
   icon: string;
   image?: string;
+  /** مخفي من الصفحة الرئيسية (الافتراضي: ظاهر). */
+  hidden?: boolean;
   subcategories?: Subcategory[];
   order: number;
   createdAt?: Date;

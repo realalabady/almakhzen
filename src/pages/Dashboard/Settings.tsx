@@ -33,17 +33,35 @@ import {
 } from "firebase/auth";
 import { auth } from "../../config/firebase";
 import type { StoreSettings } from "../../services/firestore";
-import { uploadImage } from "../../services/storage";
+import { uploadImage, uploadImages } from "../../services/storage";
 import {
   DEFAULT_BUSINESS_INFO,
+  crVerifyLink,
   isValidVatNumber,
 } from "../../config/business";
 import type { BusinessInfo } from "../../config/business";
 import type { Banner } from "../../types";
 import "./Settings.css";
 
+/** وجهات جاهزة لكل بانر: كل صورة تأخذ الزائر حيث يقرّر المسؤول. */
+const LINK_TARGETS = (
+  categories: { id: string; name: string }[],
+  products: { id: string; name: string }[],
+) => [
+  { value: "/", label: "الصفحة الرئيسية" },
+  { value: "/products", label: "كل المنتجات" },
+  ...categories.map((c) => ({
+    value: `/products?category=${c.id}`,
+    label: `قسم: ${c.name}`,
+  })),
+  ...products.map((p) => ({
+    value: `/product/${p.id}`,
+    label: `منتج: ${p.name}`,
+  })),
+];
+
 const Settings: React.FC = () => {
-  const { user } = useStore();
+  const { user, categories, products } = useStore();
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("store");
 
@@ -54,6 +72,7 @@ const Settings: React.FC = () => {
     storeAddress: "المملكة العربية السعودية",
     currency: "SAR",
     language: "ar",
+    tickerColor: "#111111",
   });
 
   // الهوية النظامية — تُطبع على كل فاتورة، فالقيم الافتراضية هي أرقام الشهادة
@@ -62,9 +81,11 @@ const Settings: React.FC = () => {
     DEFAULT_BUSINESS_INFO,
   );
   const [logoUploading, setLogoUploading] = useState(false);
+  const crPreviewLink = crVerifyLink(businessSettings.crVerifyUrl);
 
   // البانرات: الصور العريضة في الصفحة الرئيسية وروابطها.
   const [banners, setBanners] = useState<Banner[]>([]);
+  const [bulkUploading, setBulkUploading] = useState(false);
   const [bannerUploadingId, setBannerUploadingId] = useState<string | null>(
     null,
   );
@@ -129,7 +150,8 @@ const Settings: React.FC = () => {
       try {
         const settings = await getSettings();
         if (settings) {
-          if (settings.store) setStoreSettings(settings.store);
+          if (settings.store)
+            setStoreSettings((prev) => ({ ...prev, ...settings.store }));
           if (settings.shipping) setShippingSettings(settings.shipping);
           if (settings.notifications)
             setNotificationSettings(settings.notifications);
@@ -220,6 +242,37 @@ const Settings: React.FC = () => {
         order: prev.length + 1,
       },
     ]);
+
+  /** رفع عدة صور دفعة واحدة، كل صورة تصير شريحة واجهة جاهزة للربط. */
+  const addHeroImages = async (files: File[]) => {
+    const valid = files.filter(
+      (f) => f.type.startsWith("image/") && f.size <= 5 * 1024 * 1024,
+    );
+    if (valid.length < files.length)
+      alert("تم تجاهل ملفات ليست صوراً أو أكبر من 5 ميجابايت.");
+    if (valid.length === 0) return;
+    setBulkUploading(true);
+    try {
+      const urls = await uploadImages(valid, "storefront");
+      setBanners((prev) => [
+        ...prev,
+        ...urls.map((url, i) => ({
+          id: `banner-${Date.now()}-${i}`,
+          image: url,
+          alt: "",
+          link: "/products",
+          placement: "hero" as const,
+          active: true,
+          order: prev.length + i + 1,
+        })),
+      ]);
+    } catch (error) {
+      console.error("Error uploading banners:", error);
+      alert("تعذّر رفع الصور. حاول مرة أخرى.");
+    } finally {
+      setBulkUploading(false);
+    }
+  };
 
   const patchBanner = (id: string, patch: Partial<Banner>) =>
     setBanners((prev) =>
@@ -535,6 +588,49 @@ const Settings: React.FC = () => {
                     </select>
                   </div>
                 </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>لون شريط الإعلانات</label>
+                    {/* اللون يظهر أعلى كل صفحة في المتجر */}
+                    <div className="color-field">
+                      <input
+                        type="color"
+                        className="color-swatch"
+                        value={storeSettings.tickerColor || "#111111"}
+                        onChange={(e) =>
+                          setStoreSettings({
+                            ...storeSettings,
+                            tickerColor: e.target.value,
+                          })
+                        }
+                      />
+                      <input
+                        type="text"
+                        value={storeSettings.tickerColor || "#111111"}
+                        onChange={(e) =>
+                          setStoreSettings({
+                            ...storeSettings,
+                            tickerColor: e.target.value,
+                          })
+                        }
+                        placeholder="#111111"
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-outline"
+                        onClick={() =>
+                          setStoreSettings({
+                            ...storeSettings,
+                            tickerColor: "#111111",
+                          })
+                        }
+                      >
+                        أسود
+                      </button>
+                    </div>
+                  </div>
+                  <div className="form-group" />
+                </div>
               </div>
             </div>
           )}
@@ -549,8 +645,9 @@ const Settings: React.FC = () => {
                 <p>
                   صور الواجهة والأشرطة العريضة في الصفحة الرئيسية. كل صورة
                   تحمل رابطها، فأنت من يقرّر أين تأخذ الزائر: قسم، صفحة عروض،
-                  أو منتج بعينه. المقاس المقترح: 2400×900 للواجهة و 2400×600
-                  للشريط.
+                  أو منتج بعينه. صور الواجهة تمرّ في الصف المنحني أعلى الصفحة
+                  ويمكن النقر على كل صورة فيه. المقاس المقترح: 2400×600
+                  (4:1) للواجهة وللشريط معاً.
                 </p>
               </div>
 
@@ -568,6 +665,21 @@ const Settings: React.FC = () => {
                   >
                     <Plus size={16} /> شريط عريض
                   </button>
+                  <label className="btn btn-primary">
+                    {bulkUploading ? "جارٍ الرفع…" : "رفع عدة صور للواجهة"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      hidden
+                      disabled={bulkUploading}
+                      onChange={(e) => {
+                        const files = Array.from(e.target.files || []);
+                        e.target.value = "";
+                        if (files.length) void addHeroImages(files);
+                      }}
+                    />
+                  </label>
                 </div>
 
                 {banners.length === 0 && (
@@ -611,10 +723,33 @@ const Settings: React.FC = () => {
                             </select>
                           </div>
                           <div className="form-group">
-                            <label>الرابط عند الضغط</label>
+                            <label>وجهة هذه الصورة عند الضغط</label>
+                            <select
+                              className="form-select"
+                              value={
+                                LINK_TARGETS(categories, products).some(
+                                  (t) => t.value === banner.link,
+                                )
+                                  ? banner.link
+                                  : "custom"
+                              }
+                              onChange={(e) => {
+                                if (e.target.value === "custom") return;
+                                patchBanner(banner.id, {
+                                  link: e.target.value,
+                                });
+                              }}
+                            >
+                              {LINK_TARGETS(categories, products).map((t) => (
+                                <option key={t.value} value={t.value}>
+                                  {t.label}
+                                </option>
+                              ))}
+                              <option value="custom">رابط مخصّص…</option>
+                            </select>
                             <input
                               type="text"
-                              className="form-input"
+                              className="form-input banner-link-raw"
                               value={banner.link}
                               placeholder="/products?category=phones"
                               onChange={(e) =>
@@ -790,18 +925,52 @@ const Settings: React.FC = () => {
                 </div>
 
                 <div className="form-group">
-                  <label>رابط التحقق من السجل (المركز السعودي للأعمال)</label>
-                  <input
-                    type="url"
-                    dir="ltr"
-                    value={businessSettings.crVerifyUrl}
-                    onChange={(e) =>
-                      setBusinessSettings({
-                        ...businessSettings,
-                        crVerifyUrl: e.target.value,
-                      })
-                    }
-                  />
+                  <label>رمز التحقق من السجل (من باركود الشهادة)</label>
+                  <div className="cr-verify-field">
+                    <div className="cr-verify-input">
+                      <input
+                        type="text"
+                        dir="ltr"
+                        placeholder="yCpbA1mXQOPGGxaQyIMbsQ== أو الرابط كاملاً"
+                        value={businessSettings.crVerifyUrl}
+                        onChange={(e) =>
+                          setBusinessSettings({
+                            ...businessSettings,
+                            crVerifyUrl: e.target.value,
+                          })
+                        }
+                      />
+                      <p className="form-hint">
+                        خدمة المركز لا تقبل رقم السجل الصريح، بل الرمز المشفّر
+                        داخل باركود شهادتك. افتح الشهادة، امسح باركودها، وانسخ
+                        قيمة <code dir="ltr">nCrNumber</code> من الرابط — أو
+                        الصق الرابط كاملاً. يظهر الباركود في التذييل وعلى
+                        الفواتير.
+                      </p>
+                      {crPreviewLink && (
+                        <a
+                          className="cr-verify-test"
+                          href={crPreviewLink}
+                          target="_blank"
+                          rel="noreferrer"
+                          dir="ltr"
+                        >
+                          {crPreviewLink}
+                        </a>
+                      )}
+                    </div>
+                    {crPreviewLink && (
+                      <img
+                        className="cr-verify-qr"
+                        src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=2&data=${encodeURIComponent(
+                          crPreviewLink,
+                        )}`}
+                        alt="معاينة الباركود"
+                        width={110}
+                        height={110}
+                      />
+                    )}
+                  </div>
                 </div>
 
                 <div className="form-row">

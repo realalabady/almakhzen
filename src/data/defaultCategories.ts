@@ -12,6 +12,7 @@ export const DEFAULT_CATEGORIES: Omit<Category, "createdAt" | "updatedAt">[] = [
     name: "العروض والتخفيضات",
     nameEn: "Offers & Discounts",
     icon: "Percent",
+    image: "/images/categories/offers.svg",
     order: 1,
     subcategories: [],
   },
@@ -20,6 +21,7 @@ export const DEFAULT_CATEGORIES: Omit<Category, "createdAt" | "updatedAt">[] = [
     name: "منتجات مميزة - الدفع المرن (تابي | تمارا | أقساط)",
     nameEn: "Featured — Flexible Payment",
     icon: "CreditCard",
+    image: "/images/categories/flexible-payment.svg",
     order: 2,
     subcategories: [],
   },
@@ -28,6 +30,7 @@ export const DEFAULT_CATEGORIES: Omit<Category, "createdAt" | "updatedAt">[] = [
     name: "جوالات",
     nameEn: "Phones",
     icon: "Smartphone",
+    image: "/images/categories/phones.svg",
     order: 3,
     subcategories: [
       { id: "galaxy", name: "جالكسي", nameEn: "Galaxy" },
@@ -40,6 +43,7 @@ export const DEFAULT_CATEGORIES: Omit<Category, "createdAt" | "updatedAt">[] = [
     name: "ايباد وتابلت",
     nameEn: "iPad & Tablets",
     icon: "Tablet",
+    image: "/images/categories/tablets.webp",
     order: 4,
     subcategories: [
       {
@@ -70,6 +74,7 @@ export const DEFAULT_CATEGORIES: Omit<Category, "createdAt" | "updatedAt">[] = [
     name: "الشواحن والمنصات",
     nameEn: "Chargers & Docks",
     icon: "BatteryCharging",
+    image: "/images/categories/chargers.webp",
     order: 5,
     subcategories: [
       {
@@ -103,6 +108,7 @@ export const DEFAULT_CATEGORIES: Omit<Category, "createdAt" | "updatedAt">[] = [
     name: "كفرات وحمايات",
     nameEn: "Cases & Protection",
     icon: "ShieldCheck",
+    image: "/images/categories/cases.webp",
     order: 6,
     subcategories: [
       {
@@ -132,6 +138,7 @@ export const DEFAULT_CATEGORIES: Omit<Category, "createdAt" | "updatedAt">[] = [
     name: "داش كام وملحقاتها",
     nameEn: "Dash Cams & Accessories",
     icon: "Video",
+    image: "/images/categories/dashcams.webp",
     order: 7,
     subcategories: [
       { id: "pro-dashcams", name: "داشات احترافية", nameEn: "Pro Dash Cams" },
@@ -152,6 +159,7 @@ export const DEFAULT_CATEGORIES: Omit<Category, "createdAt" | "updatedAt">[] = [
     name: "منتجات ذكية للسيارة والبيت",
     nameEn: "Smart Car & Home",
     icon: "Home",
+    image: "/images/categories/smart-products.svg",
     order: 8,
     subcategories: [
       {
@@ -171,6 +179,7 @@ export const DEFAULT_CATEGORIES: Omit<Category, "createdAt" | "updatedAt">[] = [
     name: "منتجات ذكية منوعة",
     nameEn: "Assorted Smart Products",
     icon: "Cpu",
+    image: "/images/categories/smart-misc.svg",
     order: 9,
     subcategories: [],
   },
@@ -179,6 +188,7 @@ export const DEFAULT_CATEGORIES: Omit<Category, "createdAt" | "updatedAt">[] = [
     name: "عروض الاطفال",
     nameEn: "Kids Offers",
     icon: "Baby",
+    image: "/images/categories/kids-offers.svg",
     order: 10,
     subcategories: [],
   },
@@ -187,6 +197,7 @@ export const DEFAULT_CATEGORIES: Omit<Category, "createdAt" | "updatedAt">[] = [
     name: "كاميرات مراقبة منزلية",
     nameEn: "Home Security Cameras",
     icon: "Camera",
+    image: "/images/categories/home-cameras.svg",
     order: 11,
     subcategories: [],
   },

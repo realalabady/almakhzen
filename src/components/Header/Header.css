@@ -1,25 +1,30 @@
-/* ترفي — شريط التنقّل */
+/* المخزن الخاص — شريط التنقّل */
 
+/* الصف الرئيسي وحده يلاحق التمرير: السلة والحساب والمفضلة في المتناول،
+   أما الإعلانات والأقسام فتمضي مع الصفحة. */
 .header {
   position: sticky;
   top: 0;
-  z-index: 100;
-  background: var(--paper);
+  z-index: 101;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
   border-bottom: 1px solid var(--line);
 }
 
 /* ===== شريط التواصل ===== */
 .topbar {
-  background: var(--blue);
-  color: #fff;
-  font-size: 12px;
+  background: var(--paper);
+  color: #23262e;
+  font-size: 15px;
+  border-bottom: 1px solid var(--line);
 }
 
 .topbar-inner {
-  height: 32px;
+  height: 48px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 16px;
 }
 
@@ -33,18 +38,25 @@
 
 /* ===== الصف الرئيسي ===== */
 .bar {
-  height: 68px;
+  height: 76px;
   display: flex;
   align-items: center;
   gap: 18px;
 }
 
-.brand-mark {
-  font-size: 24px;
-  font-weight: 800;
-  color: var(--blue);
-  line-height: 1;
-  white-space: nowrap;
+.brand-logo {
+  display: block;
+  width: 96px;
+  height: auto;
+  max-height: 64px;
+  object-fit: contain;
+}
+
+/* صف البحث المنسدل */
+.searchrow {
+  border-top: 1px solid var(--line);
+  padding-block: 10px;
+  background: var(--paper);
 }
 
 .bar-search {
@@ -105,18 +117,14 @@
   color: var(--blue);
 }
 
-.icon-btn.is-cart {
-  background: var(--blue);
-  color: #fff;
-}
-
 .icon-btn.is-cart:hover {
-  background: var(--blue-dark);
-  color: #fff;
+  background: var(--blue-wash);
+  color: var(--blue-dark);
 }
 
 .icon-count {
   position: absolute;
+  box-shadow: 0 0 0 2px var(--paper);
   top: -2px;
   inset-inline-start: -2px;
   min-width: 18px;
@@ -146,14 +154,11 @@
 .catbar-inner {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   height: 46px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.catbar-inner::-webkit-scrollbar {
-  display: none;
+  /* الأقسام محدودة بخمسة + «المزيد»، فلا حاجة لتمرير أفقي يقصّ القوائم المنسدلة */
+  flex-wrap: nowrap;
 }
 
 .catbar-item {
@@ -193,6 +198,12 @@
   z-index: 20;
 }
 
+/* آخر عنصر (المزيد) في أقصى اليسار: افتح قائمته نحو الداخل */
+.catbar-item:last-child .catbar-drop {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+
 .catbar-drop-link {
   padding: 8px 12px;
   font-size: 13.5px;
@@ -212,6 +223,58 @@
   border-bottom: 1px solid var(--line);
   border-radius: 0;
   margin-bottom: 4px;
+}
+
+/* ===== شريط الإعلانات الأحمر ===== */
+.ticker {
+  background: #111111;
+  color: #fff;
+  overflow: hidden;
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 38s linear infinite;
+}
+
+/* RTL: المحتوى يبدأ من اليمين، فنزيح الشريط نحو اليمين ليخرج من اليسار */
+@keyframes ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(50%);
+  }
+}
+
+.ticker-run {
+  display: flex;
+  align-items: center;
+}
+
+.ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding-inline: 30px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.95);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+    width: 100%;
+    justify-content: center;
+  }
+  .ticker-run:last-child {
+    display: none;
+  }
 }
 
 /* ===== قائمة الجوال ===== */
@@ -292,12 +355,12 @@
     padding-block: 10px;
     gap: 10px;
   }
-  .bar-search {
-    order: 3;
-    flex-basis: 100%;
-    max-width: none;
+  .brand-logo {
+    width: 64px;
   }
-  .bar-search button {
-    display: none;
+  .ticker-item {
+    height: 46px;
+    padding-inline: 20px;
+    font-size: 13px;
   }
 }

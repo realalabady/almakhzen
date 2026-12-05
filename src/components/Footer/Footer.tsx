@@ -1,171 +1,206 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { Smartphone, Phone, MessageCircle, ScanLine } from "lucide-react";
 import { useStore } from "../../store/useStore";
+import { DEFAULT_BUSINESS_INFO, crVerifyLink } from "../../config/business";
 import "./Footer.css";
 
-const SERVICE =
-  "شحن ٢-٥ أيام عمل لكل مناطق المملكة، ومجاني فوق ٥٠٠ ر.س. استبدال أو استرجاع خلال ٧ أيام على المنتج بحالته الأصلية.";
+const STORE_PHONE = "+966579396001";
 
-// السجل التجاري — من businessInfo (الإعدادات)، وقيمه الافتراضية هي أرقام شهادة
-// وزارة التجارة في src/config/business.ts. مصدر واحد مع الفاتورة، فلا يختلف
-// التذييل عن المستند المطبوع.
-const SHOP_LINKS = [
-  { to: "/products?category=phones", label: "جوالات" },
-  { to: "/products?category=tablets", label: "ايباد وتابلت" },
-  { to: "/products?category=chargers", label: "الشواحن والمنصات" },
-  { to: "/products?category=cases", label: "كفرات وحمايات" },
-  { to: "/products?category=dashcams", label: "داش كام وملحقاتها" },
-  { to: "/products?category=offers", label: "العروض والتخفيضات" },
+// علامات المنصّات مرسومة هنا مباشرة: lucide لم يعد يوزّع أيقونات العلامات.
+const TIKTOK =
+  "M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z";
+const X_MARK =
+  "M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z";
+const INSTAGRAM =
+  "M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z";
+
+const SOCIAL = [
+  {
+    label: "تيك توك",
+    href: "https://www.tiktok.com/@almakhzan.al5as",
+    path: TIKTOK,
+  },
+  { label: "إكس", href: "https://x.com/almakhzan_al5as", path: X_MARK },
+  {
+    label: "انستقرام",
+    href: "https://www.instagram.com/almakhzan_al5as",
+    path: INSTAGRAM,
+  },
+];
+
+const PAGES = [
+  { to: "/about", label: "من نحن - المخزن الخاص" },
+  { to: "/privacy", label: "سياسة الاستخدام والخصوصية" },
+  { to: "/returns", label: "سياسة الاستبدال والاسترجاع" },
+];
+
+const PAYMENTS = [
+  { src: "/images/payment/mada.png", label: "مدى" },
+  { src: "/images/payment/credit_card.png", label: "فيزا وماستركارد" },
+  { src: "/images/payment/stc_pay.png", label: "STC Pay" },
+  { src: "/images/payment/apple_pay.png", label: "Apple Pay" },
+  { src: "/images/payment/emkan.png", label: "إمكان" },
 ];
 
 const Footer: React.FC = () => {
   const { storeInfo, businessInfo } = useStore();
-  const storeName = storeInfo.storeName || "ترفي";
-  const crNumber = businessInfo.crNumber;
-  const crUnified = businessInfo.crUnifiedNumber;
-  const crVerifyUrl = businessInfo.crVerifyUrl;
+  const storeName = storeInfo.storeName || "المخزن الخاص";
+  const phone = storeInfo.storePhone || STORE_PHONE;
+  const digits = phone.replace(/[^\d]/g, "");
+  // إعدادات Firestore قد تصل بحقول فارغة قبل أول حفظ من اللوحة؛ عندها نعرض
+  // قيم الشهادة الافتراضية بدل إخفاء السجل التجاري كلياً.
+  const crNumber = businessInfo.crNumber || DEFAULT_BUSINESS_INFO.crNumber;
+  const crVerifyUrl = crVerifyLink(
+    businessInfo.crVerifyUrl || DEFAULT_BUSINESS_INFO.crVerifyUrl,
+  );
 
   return (
     <footer className="footer band">
-      <div className="footer-service">
-        <div className="container">
-          <p>{SERVICE}</p>
+      <div className="container footer-grid">
+        <div className="footer-brand">
+          <img
+            className="footer-logo"
+            src="/logo-white.webp"
+            alt={storeName}
+            width={200}
+            height={200}
+          />
+          <p className="footer-about">
+            متجر إلكترونيات يوفر جوالات أصلية، شواحن سريعة، سماعات، داش كام
+            وإكسسوارات تقنية بأسعار منافسة وجودة مضمونة. تسوق أحدث منتجات
+            التقنية بسهولة وأمان.
+          </p>
         </div>
-      </div>
 
-      <div className="footer-main">
-        <div className="container">
-          <div className="footer-grid">
-            <div className="footer-section footer-brand">
-              <h3 className="footer-wordmark display">{storeName}</h3>
-              <p className="footer-about">
-                متجر إلكترونيات: جوالات أصلية، تابلت، شواحن سريعة، كفرات
-                وحمايات، داش كام ومنتجات ذكية — بمواصفات مكتوبة وأسعار واضحة.
-              </p>
-              <div className="footer-social">
-                <a href="https://instagram.com" target="_blank" rel="noreferrer">
-                  إنستقرام
-                </a>
-                <a href="https://x.com" target="_blank" rel="noreferrer">
-                  إكس
-                </a>
-                <a href="https://wa.me/" target="_blank" rel="noreferrer">
-                  واتساب
-                </a>
-              </div>
-            </div>
+        <div>
+          <h4 className="footer-title">روابط مهمة</h4>
+          <ul className="footer-links">
+            {PAGES.map((p) => (
+              <li key={p.to}>
+                <Link to={p.to}>{p.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-            <div className="footer-section">
-              <h4 className="footer-title meta">الأقسام</h4>
-              <ul className="footer-links">
-                {SHOP_LINKS.map((l) => (
-                  <li key={l.label}>
-                    <Link to={l.to}>{l.label}</Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+        <div>
+          <h4 className="footer-title">تواصل معنا</h4>
+          <ul className="footer-contact">
+            <li>
+              <a href={`tel:${digits}`}>
+                <Smartphone size={18} />
+                <span>
+                  <small>الجوال</small>
+                  <bdi dir="ltr">{phone}</bdi>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a href={`tel:${digits}`}>
+                <Phone size={18} />
+                <span>
+                  <small>الهاتف</small>
+                  <bdi dir="ltr">{digits}</bdi>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a
+                href={`https://api.whatsapp.com/send?phone=${digits}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle size={18} />
+                <span>
+                  <small>واتساب</small>
+                  <bdi dir="ltr">{phone}</bdi>
+                </span>
+              </a>
+            </li>
+          </ul>
 
-            <div className="footer-section">
-              <h4 className="footer-title meta">المتجر</h4>
-              <ul className="footer-links">
-                <li>
-                  <Link to="/about">عن ترفي</Link>
-                </li>
-                <li>
-                  <Link to="/contact">تواصل</Link>
-                </li>
-                <li>
-                  <Link to="/faq">أسئلة متكررة</Link>
-                </li>
-                <li>
-                  <Link to="/shipping">الشحن</Link>
-                </li>
-                <li>
-                  <Link to="/returns">الاسترجاع</Link>
-                </li>
-                <li>
-                  <Link to="/privacy">الخصوصية</Link>
-                </li>
-              </ul>
-            </div>
-
-            <div className="footer-section">
-              <h4 className="footer-title meta">تواصل</h4>
-              <ul className="footer-contact">
-                <li>{storeInfo.storeAddress || "المملكة العربية السعودية"}</li>
-                {storeInfo.storePhone && (
-                  <li>
-                    <a
-                      href={`tel:${storeInfo.storePhone.replace(/\s+/g, "")}`}
-                      dir="ltr"
-                    >
-                      <bdi dir="ltr">{storeInfo.storePhone}</bdi>
-                    </a>
-                  </li>
-                )}
-                {storeInfo.storeEmail && (
-                  <li>
-                    <a href={`mailto:${storeInfo.storeEmail}`}>
-                      {storeInfo.storeEmail}
-                    </a>
-                  </li>
-                )}
-              </ul>
-            </div>
+          <div className="footer-social">
+            {SOCIAL.map((s) => (
+              <a
+                key={s.href}
+                href={s.href}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={s.label}
+                title={s.label}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="17"
+                  height="17"
+                  aria-hidden="true"
+                >
+                  <path fill="currentColor" d={s.path} />
+                </svg>
+              </a>
+            ))}
           </div>
         </div>
-      </div>
 
-      <div className="footer-cr">
-        <div className="container footer-cr-inner">
-          <a
-            className="footer-cr-qr"
-            href={crVerifyUrl}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`التحقق من السجل التجاري رقم ${crNumber} لدى المركز السعودي للأعمال`}
-          >
-            <img src="/images/cr-qr.svg" alt="" width={104} height={104} />
-          </a>
-
-          <div className="footer-cr-body">
-            <img
-              className="footer-cr-logo"
-              src="/images/sbc-logo.svg"
-              alt="المركز السعودي للتنافسية والأعمال"
-              width={247}
-              height={48}
-            />
-            <dl className="footer-cr-nums">
+        {crNumber && (
+          <div className="footer-cr">
+            <h4 className="footer-title">السجل التجاري</h4>
+            <div className="footer-cr-row">
               <div>
-                <dt>السجل التجاري</dt>
-                <dd>{crNumber}</dd>
+                <img
+                  className="footer-sbc"
+                  src="/images/sbc-logo.svg"
+                  alt="المركز السعودي للتنافسية والأعمال"
+                  width={247}
+                  height={48}
+                  loading="lazy"
+                />
+                <p className="footer-cr-num">{crNumber}</p>
               </div>
-              <div>
-                <dt>الرقم الوطني الموحد</dt>
-                <dd>{crUnified}</dd>
-              </div>
-            </dl>
+              {crVerifyUrl && (
+              <a
+                className="footer-cr-qr"
+                href={crVerifyUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`التحقق من السجل التجاري ${crNumber} لدى المركز السعودي للتنافسية والأعمال`}
+              >
+                {/* shortcut: الباركود يُرسم من خدمة خارجية بدل حزمة QR محلية،
+                    فيبقى صحيحاً إذا غيّر المسؤول الرابط من اللوحة.
+                    استبدلها بحزمة محلية إن لزم العمل دون إنترنت خارجي. */}
+                <img
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=4&data=${encodeURIComponent(
+                    crVerifyUrl,
+                  )}`}
+                  alt=""
+                  width={128}
+                  height={128}
+                  loading="lazy"
+                />
+                <span className="footer-cr-scan">
+                  <ScanLine size={13} aria-hidden="true" />
+                  امسح للتحقق من المتجر
+                </span>
+              </a>
+              )}
+            </div>
           </div>
-
-          <a
-            className="footer-cr-verify"
-            href={crVerifyUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            تحقّق من السجل لدى المركز السعودي للأعمال
-          </a>
-        </div>
+        )}
       </div>
 
       <div className="footer-bottom">
         <div className="container footer-bottom-content">
-          <p className="meta">
-            © {new Date().getFullYear()} {storeName} · جميع الحقوق محفوظة
+          <p>
+            جميع الحقوق محفوظة | {new Date().getFullYear()} {storeName}
           </p>
-          <p className="meta footer-line">تقنية بدون تعقيد</p>
+          <ul className="footer-pay">
+            {PAYMENTS.map((p) => (
+              <li key={p.src}>
+                <img src={p.src} alt={p.label} title={p.label} loading="lazy" />
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </footer>

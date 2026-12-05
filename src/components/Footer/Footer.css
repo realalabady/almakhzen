@@ -1,182 +1,173 @@
-/* ترفي — التذييل */
+/* المخزن الخاص — التذييل
+   مطابق لتذييل almakhzn-al5aas.com: أحمر العلامة، أربعة أعمدة
+   (العلامة ٣٢٤px ثم ثلاثة بعرض ١٥٤px)، وشريط سفلي أغمق. */
 
-.footer {
-  margin-top: 0;
-  background: var(--espresso);
+.footer.band {
+  background: linear-gradient(
+    180deg,
+    var(--red-brand),
+    var(--red-brand-dark)
+  );
+  color: #fff;
+  --paper: var(--red-brand);
+  --cream: var(--red-brand);
+  --ivory: var(--red-brand);
 }
 
-/* ---------- شريط الخدمة ---------- */
-.footer-service {
-  border-bottom: 1px solid var(--line);
-}
-
-.footer-service p {
-  padding-block: 30px;
-  font-size: 14px;
-  line-height: 1.8;
-  color: #b5a699;
-  max-width: 70ch;
-}
-
-/* ---------- الجسم ---------- */
-.footer-main {
-  padding-block: 64px 48px;
-}
-
-.footer-grid {
+.footer.band .footer-grid {
   display: grid;
-  grid-template-columns: 1.6fr 1fr 1fr 1.2fr;
-  gap: 48px;
+  grid-template-columns: 300px repeat(3, 1fr);
+  gap: 28px;
+  padding-block: 40px 26px;
+  align-items: start;
 }
 
-.footer-wordmark {
-  font-size: 32px;
-  margin-bottom: 14px;
-  color: var(--ink);
+/* ===== عمود العلامة ===== */
+.footer-logo {
+  display: block;
+  width: 140px;
+  height: auto;
 }
 
 .footer-about {
-  font-size: 14px;
-  line-height: 1.85;
-  color: var(--ink-soft);
-  max-width: 44ch;
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .footer-social {
   display: flex;
-  gap: 18px;
-  margin-top: 22px;
+  gap: 8px;
+  margin-top: 14px;
 }
 
 .footer-social a {
-  font-size: 13px;
-  color: var(--ink);
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 2px;
-  transition: border-color 180ms var(--ease);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  transition: background-color 180ms var(--ease);
 }
 
 .footer-social a:hover {
-  border-color: var(--ink);
+  background: rgba(255, 255, 255, 0.16);
 }
 
+/* ===== الأعمدة النصية ===== */
 .footer-title {
-  margin-bottom: 18px;
-  color: var(--ink-soft);
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
 }
 
 .footer-links,
 .footer-contact {
-  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 7px;
+  list-style: none;
 }
 
-.footer-links a,
-.footer-contact a,
-.footer-contact li {
-  font-size: 14px;
-  color: var(--ink-soft);
-  transition: color 180ms var(--ease);
-  line-height: 1.6;
+.footer-links a {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.9);
 }
 
-.footer-links a:hover,
-.footer-contact a:hover {
-  color: var(--ink);
+.footer-links a:hover {
+  color: #fff;
+  text-decoration: underline;
 }
 
-/* ---------- السجل التجاري ---------- */
-.footer-cr {
-  border-top: 1px solid var(--line);
-}
-
-.footer-cr-inner {
+.footer-contact a {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 18px 24px;
-  padding-block: 28px;
+  gap: 10px;
+  color: #fff;
 }
 
-/* بلاطة فاتحة تحت الرمز: الماسح يحتاج تبايناً، لا أناقة فقط. */
-.footer-cr-qr {
-  flex: none;
+.footer-contact span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.5;
+}
+
+.footer-contact small {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.footer-contact bdi {
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== السجل التجاري ===== */
+/* الشعار والرقم في عمود، والباركود إلى جانبهما */
+.footer-cr-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+/* شعار المركز أبيض الخطوط، فيظهر مباشرة فوق الأحمر */
+.footer-sbc {
   display: block;
-  padding: 9px;
-  border-radius: 10px;
-  background: #f6f1e6;
+  width: 128px;
+  height: auto;
+  margin-bottom: 8px;
+}
+
+.footer-cr-num {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.footer-cr-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 8px 8px 6px;
+  background: #fff;
+  border-radius: var(--radius);
   line-height: 0;
-  transition: transform 220ms var(--ease), box-shadow 220ms var(--ease);
+  transition: transform 180ms var(--ease);
 }
 
 .footer-cr-qr:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
 }
 
 .footer-cr-qr img {
   display: block;
-  width: 104px;
-  height: 104px;
-  shape-rendering: crispEdges;
+  width: 128px;
+  height: 128px;
 }
 
-.footer-cr-body {
+/* تلميح يشرح الباركود: امسحه للتحقق من المتجر */
+.footer-cr-scan {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--red-brand-dark, #b00);
+  white-space: nowrap;
 }
 
-.footer-cr-logo {
-  width: auto;
-  height: 34px;
-  opacity: 0.92;
-}
-
-.footer-cr-nums {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 34px;
-}
-
-.footer-cr-nums dt {
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--mid);
-  margin-bottom: 4px;
-}
-
-.footer-cr-nums dd {
-  font-size: 15px;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-  direction: ltr;
-  text-align: right;
-}
-
-/* يُدفع إلى الطرف البعيد ليملأ الشريط عرضاً */
-.footer-cr-verify {
-  margin-inline-start: auto;
-  font-size: 13px;
-  color: var(--camel);
-  border-bottom: 1px solid currentColor;
-  padding-bottom: 2px;
-  transition: color 180ms var(--ease);
-}
-
-.footer-cr-verify:hover {
-  color: var(--ink);
-}
-
-/* ---------- الشريط السفلي ---------- */
+/* ===== الشريط السفلي ===== */
 .footer-bottom {
-  border-top: 1px solid var(--line);
+  background: var(--red-brand-dark);
 }
 
 .footer-bottom-content {
@@ -184,114 +175,85 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-block: 22px;
+  min-height: 46px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.85);
 }
 
-.footer-bottom .meta {
-  color: var(--mid);
-  font-size: 10px;
+.footer-pay {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
 }
 
-.footer-line {
-  color: var(--camel) !important;
+/* الشعارات ملوّنة ومختلفة النِّسب: سطح أبيض موحّد يجعل الصف مستوياً */
+.footer-pay li {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 28px;
+  padding: 4px 6px;
+  background: #fff;
+  border-radius: var(--radius-sm);
 }
 
-@media (max-width: 992px) {
-  .footer-grid {
+.footer-pay img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+@media (max-width: 1000px) {
+  .footer.band .footer-grid {
     grid-template-columns: 1fr 1fr;
-    gap: 40px;
   }
-
 }
 
-@media (max-width: 560px) {
-  .footer-main {
-    padding-block: 44px 34px;
+@media (max-width: 640px) {
+  /* عمودا الروابط جنباً إلى جنب، والعلامة والسجل بعرض الشاشة */
+  .footer.band .footer-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    padding-block: 24px 18px;
   }
-
-  /* الأعمدة جنباً إلى جنب على الجوال، لا مكدّسة */
-  .footer-grid {
-    grid-template-columns: repeat(3, 1fr);
-    column-gap: 14px;
-    row-gap: 30px;
-  }
-
-  .footer-brand {
+  .footer.band .footer-grid > :first-child,
+  .footer.band .footer-grid > :last-child {
     grid-column: 1 / -1;
   }
-
-  .footer-wordmark {
-    font-size: 26px;
+  .footer-logo {
+    width: 118px;
   }
-
+  .footer-about {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.65;
+  }
   .footer-title {
-    margin-bottom: 12px;
-    font-size: 10px;
+    margin-bottom: 8px;
+    font-size: 14px;
   }
-
   .footer-links,
   .footer-contact {
-    gap: 9px;
+    gap: 6px;
   }
-
-  .footer-links a,
-  .footer-contact a,
-  .footer-contact li {
-    font-size: 12.5px;
-    line-height: 1.5;
+  .footer-social {
+    margin-top: 10px;
   }
-
-  .footer-cr-inner {
-    gap: 16px;
-    padding-block: 22px;
-  }
-
-  .footer-cr-qr {
-    padding: 7px;
-    border-radius: 8px;
-  }
-
-  .footer-cr-qr img {
-    width: 82px;
-    height: 82px;
-  }
-
-  .footer-cr-body {
-    gap: 11px;
-  }
-
-  .footer-cr-logo {
-    height: 26px;
-  }
-
-  .footer-cr-nums {
-    gap: 8px 20px;
-  }
-
-  .footer-cr-nums dt {
-    font-size: 9px;
-  }
-
-  .footer-cr-nums dd {
-    font-size: 13.5px;
-  }
-
-  /* على الجوال: الرمز والهوية في صف، والرابط سطر كامل تحته */
-  .footer-cr-verify {
-    margin-inline-start: 0;
-    width: 100%;
-    font-size: 12px;
-  }
-
-  .footer-bottom-content {
-    flex-direction: row;
+  /* السجل التجاري: الباركود أولاً وبعرض الشاشة ليسهل مسحه */
+  .footer-cr-row {
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding-block: 18px;
+    gap: 12px;
   }
-
-  .footer-bottom .meta {
-    font-size: 9px;
+  .footer-cr-qr img {
+    width: 108px;
+    height: 108px;
+  }
+  .footer-bottom-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding-block: 12px;
   }
 }

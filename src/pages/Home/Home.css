@@ -1,91 +1,85 @@
-/* ترفي — الصفحة الرئيسية */
+/* المخزن الخاص — الصفحة الرئيسية */
 
 .home {
   padding-bottom: 32px;
 }
-
 /* ============================================
-   الواجهة
+   الواجهة — الصف المنحني
    ============================================ */
 .hero {
-  padding-top: 16px;
+  padding-top: 0;
 }
 
-.hero-stage {
+/* عرض كامل من حافة إلى حافة — لوح داكن يثبّت أعلى الصفحة ويُبرز الصور */
+.hero-tilt {
+  width: 100%;
+  height: clamp(380px, 42vw, 620px);
+  background:
+    radial-gradient(
+      120% 90% at 50% 18%,
+      rgba(0, 153, 229, 0.22),
+      transparent 62%
+    ),
+    var(--night);
+  color: #fff;
+}
+
+/* طبقة النص تحيط البطاقة الوسطى، ولا تحجب النقر على الصور. */
+.hero-copy {
   position: relative;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  background: var(--ivory);
-  aspect-ratio: 1000 / 360;
+  height: 100%;
+  pointer-events: none;
+  --gap: 1.6rem;
 }
 
-.hero-layer {
+.hero-copy h1 {
   position: absolute;
   inset: 0;
+  margin: 0;
 }
 
-.hero-link,
-.hero-link picture {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.hero-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.hero-arrow {
+.hero-line {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--ink);
-  box-shadow: var(--shadow-sm);
-  transition: background-color 180ms var(--ease);
-}
-
-.hero-arrow:hover {
-  background: #fff;
-}
-
-.hero-arrow.is-prev {
-  inset-inline-end: 14px;
-}
-
-.hero-arrow.is-next {
-  inset-inline-start: 14px;
-}
-
-.hero-dots {
-  position: absolute;
-  bottom: 12px;
   inset-inline: 0;
-  display: flex;
-  justify-content: center;
-  gap: 7px;
+  padding: 0 24px;
+  text-align: center;
+  white-space: nowrap;
+  font-size: clamp(1.6rem, 5.4cqw, 3.4rem);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  color: #fff;
 }
 
-.hero-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.55);
-  transition: width 200ms var(--ease), background-color 200ms var(--ease);
+.hero-line.is-up {
+  bottom: calc(100% - var(--tgh-axis) + var(--tgh-tile) / 2 + var(--gap));
 }
 
-.hero-dot.is-on {
-  width: 22px;
-  border-radius: var(--radius-pill);
-  background: #fff;
+.hero-line.is-down {
+  top: calc(var(--tgh-axis) + var(--tgh-tile) / 2 + var(--gap));
 }
+
+.hero-note {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+/* نبرة بيضاء بين الأقسام الرمادية — إيقاع بدل حقل واحد مسطح */
+.cats {
+  background: var(--paper);
+  border-block: 1px solid var(--line);
+}
+
+@media (max-width: 700px) {
+  .hero-copy {
+    --gap: 1.1rem;
+  }
+}
+
 
 .hero-fallback {
   border-radius: var(--radius-lg);
@@ -120,47 +114,12 @@
 }
 
 /* ============================================
-   الوعود
-   ============================================ */
-.promises {
-  padding-block: 24px;
-}
-
-.promise-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-}
-
-.promise {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  color: var(--blue);
-}
-
-.promise strong {
-  display: block;
-  font-size: 14px;
-  color: var(--ink);
-}
-
-.promise span {
-  font-size: 12px;
-  color: var(--ink-soft);
-}
-
-/* ============================================
    الأقسام
    ============================================ */
 .cat-rail {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(150px, 1fr);
+  grid-auto-columns: minmax(170px, 1fr);
   gap: 14px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
@@ -174,30 +133,32 @@
 .cat {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 10px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  gap: 12px;
   text-align: center;
   height: 100%;
-  transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+  background: none;
+  border: 0;
+  transition: transform 220ms var(--ease);
 }
 
 .cat:hover {
-  border-color: var(--blue);
-  box-shadow: var(--shadow-sm);
+  transform: translateY(-4px);
 }
 
 .cat-thumb {
-  width: 86px;
-  height: 86px;
-  border-radius: 50%;
+  width: 100%;
+  aspect-ratio: 1 / 1;
   overflow: hidden;
+  border-radius: 18px;
   background: var(--ivory);
   display: grid;
   place-items: center;
+  box-shadow: 0 10px 24px rgba(20, 20, 19, 0.12);
+  transition: box-shadow 220ms var(--ease);
+}
+
+.cat:hover .cat-thumb {
+  box-shadow: 0 16px 32px rgba(20, 20, 19, 0.18);
 }
 
 .cat-thumb img {
@@ -213,8 +174,9 @@
 }
 
 .cat-label {
-  font-size: 13px;
-  font-weight: 600;
+  padding: 0 4px;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--ink);
   line-height: 1.4;
 }
@@ -261,17 +223,8 @@
   .grid-5 {
     grid-template-columns: repeat(3, 1fr);
   }
-  .promise-row {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 700px) {
-  .hero-stage {
-    aspect-ratio: 4 / 3;
-  }
-  .hero-arrow {
-    display: none;
+  .cat-rail {
+    grid-auto-columns: minmax(140px, 1fr);
   }
 }
 
@@ -281,10 +234,16 @@
     gap: 12px;
   }
   .cat-rail {
-    grid-auto-columns: 128px;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    overflow-x: visible;
   }
   .cat-thumb {
-    width: 68px;
-    height: 68px;
+    border-radius: 14px;
+  }
+  .cat-label {
+    font-size: 13px;
   }
 }

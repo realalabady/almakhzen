@@ -8,7 +8,7 @@
     "rules": "storage.rules"
   },
   "hosting": {
-    "site": "trafy",
+    "site": "almakhzen-al5as",
     "public": "dist",
     "ignore": [
       "firebase.json",

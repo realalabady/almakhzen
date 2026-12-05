@@ -1,6 +1,7 @@
 import React from "react";
 import type { FirestoreOrder } from "../../services/firestore";
 import type { BusinessInfo } from "../../config/business";
+import { crVerifyLink } from "../../config/business";
 import type { StoreInfo } from "../../store/useStore";
 import {
   computeInvoiceTotals,
@@ -50,10 +51,11 @@ const Field: React.FC<{
 const Invoice: React.FC<InvoiceProps> = ({ order, business, storeInfo }) => {
   const totals = computeInvoiceTotals(order);
   const serial = resolveInvoiceNumber(order, business.invoicePrefix);
+  const crLink = crVerifyLink(business.crVerifyUrl);
   const payment = paymentLabel(order.paymentMethod);
   const paid = order.paymentStatus === "paid";
 
-  const legalName = business.legalName || storeInfo.storeName || "ترفي";
+  const legalName = business.legalName || storeInfo.storeName || "المخزن الخاص";
   const words = amountToArabicWords(totals.total);
   const address = order.address;
 
@@ -294,9 +296,18 @@ const Invoice: React.FC<InvoiceProps> = ({ order, business, storeInfo }) => {
 
       {/* ==================== التحقق النظامي ==================== */}
       <footer className="invoice-verify">
-        {business.crVerifyUrl && (
+        {crLink && (
           <div className="invoice-qr">
-            <img src="/images/cr-qr.svg" alt="" width={88} height={88} />
+            {/* الباركود يُبنى من رابط التحقق نفسه، فلا يبقى أصل ثابت يصبح
+                قديماً إذا غيّر المسؤول الرابط من اللوحة. */}
+            <img
+              src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=2&data=${encodeURIComponent(
+                crLink,
+              )}`}
+              alt=""
+              width={88}
+              height={88}
+            />
           </div>
         )}
         <div className="invoice-verify-body">

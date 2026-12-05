@@ -11,6 +11,8 @@ export interface StoreInfo {
   storeAddress: string;
   currency: string;
   language: string;
+  /** لون خلفية شريط الإعلانات أعلى الصفحة. الافتراضي أسود. */
+  tickerColor?: string;
 }
 
 export const DEFAULT_STORE_INFO: StoreInfo = {
@@ -20,6 +22,7 @@ export const DEFAULT_STORE_INFO: StoreInfo = {
   storeAddress: "",
   currency: "SAR",
   language: "ar",
+  tickerColor: "#111111",
 };
 
 interface StoreState {

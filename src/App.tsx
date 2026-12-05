@@ -11,6 +11,8 @@ import {
   subscribeToSettings,
 } from "./services/firestore";
 import { useStore } from "./store/useStore";
+import { DEFAULT_CATEGORIES } from "./data/defaultCategories";
+import type { Category } from "./types";
 
 // Layouts (loaded immediately - small components)
 import Header from "./components/Header/Header";
@@ -109,8 +111,23 @@ const App: React.FC = () => {
     const unsubProducts = subscribeToProducts((products) =>
       setProducts(products),
     );
+    // قبل استيراد الأقسام من اللوحة تظهر الشجرة الافتراضية حتى لا تبقى
+    // الصفحة الرئيسية بلا أقسام، والقسم بلا صورة يأخذ صورته الافتراضية إن
+    // وُجدت — ما يرفعه المسؤول يبقى هو الأعلى أولوية.
     const unsubCategories = subscribeToCategories((categories) =>
-      setCategories(categories),
+      setCategories(
+        (categories.length > 0
+          ? categories
+          : (DEFAULT_CATEGORIES as unknown as Category[])
+        ).map((c) =>
+          c.image
+            ? c
+            : {
+                ...c,
+                image: DEFAULT_CATEGORIES.find((d) => d.id === c.id)?.image,
+              },
+        ),
+      ),
     );
     const unsubSettings = subscribeToSettings((settings) => {
       if (settings?.store) setStoreInfo(settings.store);

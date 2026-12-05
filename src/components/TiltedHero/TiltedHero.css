@@ -1,0 +1,55 @@
+/* الصف المنحني — الهندسة كلها inline في المكوّن، وهنا المظهر فقط. */
+
+.tgh {
+  position: relative;
+  overflow: hidden;
+  container-type: size;
+}
+
+.tgh-band {
+  position: absolute;
+  inset: 0;
+  transition: opacity 700ms var(--ease, ease);
+}
+
+.tgh-tile {
+  position: absolute;
+  display: block;
+  transform-style: preserve-3d;
+  text-decoration: none;
+  color: inherit;
+}
+
+a.tgh-tile {
+  cursor: pointer;
+}
+
+.tgh-slice {
+  position: absolute;
+  top: 0;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.tgh-slice.is-first {
+  border-top-left-radius: 12px;
+  border-bottom-left-radius: 12px;
+}
+
+.tgh-slice.is-last {
+  border-top-right-radius: 12px;
+  border-bottom-right-radius: 12px;
+}
+
+.tgh-slice img {
+  position: absolute;
+  top: 0;
+  max-width: none;
+  object-fit: cover;
+}
+
+/* المحتوى فوق الصف */
+.tgh > *:not(.tgh-band):not(style) {
+  position: relative;
+  z-index: 2;
+}

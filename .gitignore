@@ -33,3 +33,6 @@ serviceAccount*.json
 *.njsproj
 *.sln
 *.sw?
+
+# كاش صفحات سحب الكتالوج (scripts/salla-import.mjs)
+scripts/.cache/
