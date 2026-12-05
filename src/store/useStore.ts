@@ -46,6 +46,8 @@ interface StoreState {
 
   // Banners (من Firestore settings/store.banners)
   banners: Banner[];
+  /** صارت الإعدادات في اليد: قبلها لا نعرض صوراً مؤقتة فتومض ثم تُستبدل. */
+  bannersLoaded: boolean;
   setBanners: (banners: Banner[]) => void;
 
   // Products (من Firestore)
@@ -168,7 +170,8 @@ export const useStore = create<StoreState>()(
       setCategories: (categories) => set({ categories }),
 
       banners: [],
-      setBanners: (banners) => set({ banners }),
+      bannersLoaded: false,
+      setBanners: (banners) => set({ banners, bannersLoaded: true }),
 
       // Products
       products: [],

@@ -46,7 +46,7 @@ const BannerLink: React.FC<{
 };
 
 const Home: React.FC = () => {
-  const { products, categories, banners } = useStore();
+  const { products, categories, banners, bannersLoaded } = useStore();
   // الأقسام التي أظهرها المسؤول فقط (الافتراضي: ظاهر)
   const shownCategories = categories.filter((c) => c.hidden !== true);
   const reduce = useReducedMotion();
@@ -134,7 +134,9 @@ const Home: React.FC = () => {
                   alt: b.alt || "عرض",
                   link: b.link || "/products",
                 }))
-              : SAMPLE_HERO
+              : bannersLoaded
+                ? SAMPLE_HERO
+                : []
           }
           axis={48}
           speed={7}
@@ -149,7 +151,7 @@ const Home: React.FC = () => {
               <span className="hero-line is-down">أصلية وبسعر واضح</span>
             </h1>
             <p className="hero-note">
-              {heroes.length > 0
+              {heroes.length > 0 || !bannersLoaded
                 ? "اختر أي صورة لتصل إلى عرضها مباشرة."
                 : "صور مؤقتة — ارفع بانراتك من لوحة التحكم ← الإعدادات ← البانرات."}
             </p>
