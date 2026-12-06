@@ -774,9 +774,27 @@
     display: block;
   }
 
-  .notification-dropdown {
-    width: 340px;
-    left: -100px;
+  /* القائمتان المنسدلتان تُسنَدان إلى رأس اللوحة لا إلى زرّيهما.
+     الزرّان في أقصى يسار الرأس، فقائمة عرضها 340px مُسنَدة إليهما تخرج من
+     حافة الشاشة اليسرى (وهو ما كان يحدث على الجوال). جعل الحاويتين static
+     ينقل الإسناد إلى .dashboard-header — وهو sticky أي عنصر مُموضَع — فتصبح
+     left/right محسوبة من حافتي الرأس نفسه، بلا أرقام سحرية. */
+  .notification-wrapper,
+  .user-menu-wrapper {
+    position: static;
+  }
+
+  .notification-dropdown,
+  .user-dropdown {
+    top: calc(100% + 8px);
+    left: 14px;
+    right: auto;
+    width: min(380px, calc(100vw - 28px));
+  }
+
+  /* السهم كان يشير إلى الزر؛ بعد تثبيت القائمة على حافة الرأس لم يعد يطابقه */
+  .notification-dropdown::before {
+    display: none;
   }
 }
 
@@ -806,20 +824,12 @@
     display: none;
   }
 
-  .notification-dropdown {
-    width: calc(100vw - 40px);
-    left: auto;
-    right: -20px;
-  }
-
-  .notification-dropdown::before {
-    left: auto;
-    right: 30px;
-  }
-
+  /* العرض والإسناد يأتيان من قاعدة 992px أعلاه؛ هنا نضيّق الحواف فقط */
+  .notification-dropdown,
   .user-dropdown {
-    width: calc(100vw - 40px);
-    left: auto;
-    right: -20px;
+    left: 12px;
+    width: calc(100vw - 24px);
+    max-height: calc(100vh - 110px);
+    overflow-y: auto;
   }
 }
