@@ -9,33 +9,47 @@ import {
   RotateCcw,
   ExternalLink,
   FileText,
+  FilePlus2,
+  Link2,
   Truck,
   ShieldCheck,
   HelpCircle,
+  X,
 } from "lucide-react";
 import { useToast } from "../../components/Toast/Toast";
 import { getLegalContent, updateLegalContent } from "../../services/firestore";
+import { invalidateLegalContentCache } from "../../hooks/useLegalContent";
 import {
   DEFAULT_LEGAL_CONTENT,
   LEGAL_PAGE_META,
+  LEGAL_PAGE_TEMPLATES,
   cloneLegalContent,
   mergeLegalContent,
+  normalizeSlug,
+  slugError,
   type FaqCategory,
   type LegalContent,
+  type LegalCustomPage,
   type LegalDocKey,
   type LegalDocument,
+  type LegalFixedKey,
   type LegalListType,
+  type LegalPageTemplate,
   type LegalSection,
 } from "../../data/legalContent";
 import "./LegalPages.css";
 
-type TabKey = keyof LegalContent;
+/**
+ * الصفحة فيها نوعان من التبويبات:
+ *   • fixed: الصفحات الثابتة التي لها مسار في App.tsx (الشحن، الخصوصية، الأسئلة).
+ *   • page: صفحة أنشأها الأدمن — مسارها (slug) من كتابته، ويخدمها `/:slug`.
+ */
+type Tab = { kind: "fixed"; key: LegalFixedKey } | { kind: "page"; id: string };
 
-const tabs: { id: TabKey; label: string; icon: typeof FileText }[] = [
-  { id: "returns", label: "الاسترجاع والاستبدال", icon: RotateCcw },
-  { id: "shipping", label: "الشحن والتوصيل", icon: Truck },
-  { id: "privacy", label: "الخصوصية", icon: ShieldCheck },
-  { id: "faq", label: "الأسئلة الشائعة", icon: HelpCircle },
+const FIXED_TABS: { key: LegalFixedKey; icon: typeof FileText }[] = [
+  { key: "shipping", icon: Truck },
+  { key: "privacy", icon: ShieldCheck },
+  { key: "faq", icon: HelpCircle },
 ];
 
 const newId = (prefix: string) =>
@@ -59,12 +73,40 @@ const move = <T,>(list: T[], index: number, delta: number): T[] => {
   return next;
 };
 
+/**
+ * تنقية أثناء الكتابة: تمنع ما لا يصلح في الرابط لكنها لا تحذف الشرطة في
+ * نهاية النص، وإلا تعذّر كتابة "return-policy" حرفاً حرفاً. التطبيع الكامل
+ * (normalizeSlug) يجري عند مغادرة الحقل.
+ */
+const liveSlug = (value: string): string =>
+  value
+    .toLowerCase()
+    .replace(/^\/+/, "")
+    .replace(/[\s_]+/g, "-")
+    .replace(/[^a-z0-9؀-ۿ-]/g, "");
+
+/** مسار فريد مبني على القالب: "returns" مأخوذ ⇒ "returns-2" */
+const uniqueSlug = (base: string, taken: string[]): string => {
+  const seed = normalizeSlug(base);
+  if (!seed) return "";
+  if (!taken.includes(seed)) return seed;
+  for (let i = 2; i < 100; i += 1) {
+    const candidate = `${seed}-${i}`;
+    if (!taken.includes(candidate)) return candidate;
+  }
+  return newId(seed);
+};
+
 const LegalPages: React.FC = () => {
   const { showToast } = useToast();
-  const [activeTab, setActiveTab] = useState<TabKey>("returns");
   const [content, setContent] = useState<LegalContent>(() =>
     cloneLegalContent(DEFAULT_LEGAL_CONTENT),
   );
+  const [activeTab, setActiveTab] = useState<Tab>({
+    kind: "fixed",
+    key: "shipping",
+  });
+  const [picker, setPicker] = useState(false);
   const [savedSnapshot, setSavedSnapshot] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -81,7 +123,9 @@ const LegalPages: React.FC = () => {
       } catch (error) {
         console.error("Error loading legal content:", error);
         showToast("تعذّر تحميل محتوى الصفحات القانونية", "error");
-        setSavedSnapshot(JSON.stringify(cloneLegalContent(DEFAULT_LEGAL_CONTENT)));
+        setSavedSnapshot(
+          JSON.stringify(cloneLegalContent(DEFAULT_LEGAL_CONTENT)),
+        );
       } finally {
         setLoading(false);
       }
@@ -107,11 +151,70 @@ const LegalPages: React.FC = () => {
     return () => window.removeEventListener("beforeunload", handler);
   }, [isDirty]);
 
+  const activePage: LegalCustomPage | undefined =
+    activeTab.kind === "page"
+      ? content.pages.find((page) => page.id === activeTab.id)
+      : undefined;
+
+  // التبويب المختار قد يُحذف (زر الحذف) — نرجع إلى أول صفحة ثابتة
+  useEffect(() => {
+    if (activeTab.kind === "page" && !activePage) {
+      setActiveTab({ kind: "fixed", key: "shipping" });
+    }
+  }, [activeTab, activePage]);
+
+  /** خطأ المسار لكل صفحة، إن وُجد — يُستعمل في العرض وفي منع الحفظ */
+  const slugErrors = useMemo(() => {
+    const map = new Map<string, string>();
+    content.pages.forEach((page) => {
+      const others = content.pages
+        .filter((other) => other.id !== page.id)
+        .map((other) => normalizeSlug(other.slug));
+      const error = slugError(normalizeSlug(page.slug), others);
+      if (error) map.set(page.id, error);
+    });
+    return map;
+  }, [content.pages]);
+
+  const previewPath =
+    activeTab.kind === "fixed"
+      ? LEGAL_PAGE_META[activeTab.key].path
+      : activePage && !slugErrors.has(activePage.id)
+        ? `/${normalizeSlug(activePage.slug)}`
+        : "";
+
+  const activeLabel =
+    activeTab.kind === "fixed"
+      ? LEGAL_PAGE_META[activeTab.key].label
+      : activePage?.label || "صفحة بلا اسم";
+
   const handleSave = async () => {
+    // مسار غير صالح = صفحة لا يمكن للعميل الوصول إليها. نرفض الحفظ وننقل
+    // الأدمن إلى الصفحة المعطوبة بدل أن ننشر مساراً مكسوراً.
+    const broken = content.pages.find((page) => slugErrors.has(page.id));
+    if (broken) {
+      setActiveTab({ kind: "page", id: broken.id });
+      showToast(slugErrors.get(broken.id) || "مسار صفحة غير صالح", "error");
+      return;
+    }
+
     setSaving(true);
     try {
-      await updateLegalContent(content);
-      setSavedSnapshot(JSON.stringify(content));
+      // نحفظ المسار مطبّعاً، لا كما كُتب: الرابط هو ما سيُنشر.
+      const payload: LegalContent = {
+        ...content,
+        pages: content.pages.map((page) => ({
+          ...page,
+          slug: normalizeSlug(page.slug),
+          label:
+            page.label.trim() || page.doc.title || normalizeSlug(page.slug),
+        })),
+      };
+      await updateLegalContent(payload);
+      setContent(payload);
+      setSavedSnapshot(JSON.stringify(payload));
+      // التذييل وصفحات المتجر تقرأ من ذاكرة مشتركة — تُفرَّغ لترى الجديد
+      invalidateLegalContentCache();
       showToast("تم حفظ الصفحات القانونية ونشرها في المتجر", "success");
     } catch (error) {
       console.error("Error saving legal content:", error);
@@ -122,43 +225,86 @@ const LegalPages: React.FC = () => {
   };
 
   const handleRestoreDefaults = () => {
-    const label = LEGAL_PAGE_META[activeTab].label;
+    if (activeTab.kind !== "fixed") return;
+    const key = activeTab.key;
     if (
       !window.confirm(
-        `استعادة النص الافتراضي لصفحة "${label}"؟ سيُستبدل ما هو مكتوب الآن في هذه الصفحة فقط، ولن يُنشر حتى تضغط "حفظ ونشر".`,
+        `استعادة النص الافتراضي لصفحة "${LEGAL_PAGE_META[key].label}"؟ سيُستبدل ما هو مكتوب الآن في هذه الصفحة فقط، ولن يُنشر حتى تضغط "حفظ ونشر".`,
       )
     ) {
       return;
     }
     setContent((prev) => ({
       ...prev,
-      [activeTab]: cloneLegalContent(DEFAULT_LEGAL_CONTENT[activeTab]),
+      [key]: cloneLegalContent(DEFAULT_LEGAL_CONTENT[key]),
     }));
     showToast("تمت استعادة النص الافتراضي — اضغط حفظ لنشره", "info");
   };
 
+  // ==================== صفحات الأدمن ====================
+
+  const addPage = (template: LegalPageTemplate) => {
+    const taken = content.pages.map((page) => normalizeSlug(page.slug));
+    const page: LegalCustomPage = {
+      id: newId("page"),
+      slug: uniqueSlug(template.slug, taken),
+      label: template.id === "blank" ? "صفحة جديدة" : template.label,
+      showInFooter: true,
+      doc: cloneLegalContent(template.doc),
+    };
+    setContent((prev) => ({ ...prev, pages: [...prev.pages, page] }));
+    setActiveTab({ kind: "page", id: page.id });
+    setPicker(false);
+    showToast(
+      page.slug
+        ? `أُضيفت الصفحة — مسارها /${page.slug}. اضغط "حفظ ونشر" لتظهر للعملاء`
+        : 'أُضيفت الصفحة — اكتب مسارها ثم اضغط "حفظ ونشر"',
+      "info",
+    );
+  };
+
+  const patchPage = (id: string, patch: Partial<LegalCustomPage>) =>
+    setContent((prev) => ({
+      ...prev,
+      pages: prev.pages.map((page) =>
+        page.id === id ? { ...page, ...patch } : page,
+      ),
+    }));
+
+  const deletePage = (page: LegalCustomPage) => {
+    if (
+      !window.confirm(
+        `حذف صفحة "${page.label}" نهائياً؟ سيختفي المسار /${normalizeSlug(
+          page.slug,
+        )} من المتجر بعد الحفظ.`,
+      )
+    ) {
+      return;
+    }
+    setContent((prev) => ({
+      ...prev,
+      pages: prev.pages.filter((item) => item.id !== page.id),
+    }));
+    setActiveTab({ kind: "fixed", key: "shipping" });
+    showToast("حُذفت الصفحة — اضغط حفظ لنشر الحذف", "info");
+  };
+
   // ==================== محرر الصفحات ذات الأقسام ====================
+  // يعمل على أي LegalDocument: صفحة ثابتة أو صفحة أنشأها الأدمن. لذلك يأخذ
+  // دوال التعديل بدل مفتاح داخل LegalContent.
 
-  const patchDoc = (key: LegalDocKey, patch: Partial<LegalDocument>) =>
-    setContent((prev) => ({ ...prev, [key]: { ...prev[key], ...patch } }));
-
-  const patchSection = (
-    key: LegalDocKey,
-    index: number,
-    patch: Partial<LegalSection>,
-  ) =>
-    setContent((prev) => {
-      const sections = prev[key].sections.map((section, i) =>
-        i === index ? { ...section, ...patch } : section,
+  const renderDocEditor = (
+    doc: LegalDocument,
+    patchDoc: (patch: Partial<LegalDocument>) => void,
+    setSections: (sections: LegalSection[]) => void,
+  ) => {
+    const patchSection = (index: number, patch: Partial<LegalSection>) =>
+      setSections(
+        doc.sections.map((section, i) =>
+          i === index ? { ...section, ...patch } : section,
+        ),
       );
-      return { ...prev, [key]: { ...prev[key], sections } };
-    });
 
-  const setSections = (key: LegalDocKey, sections: LegalSection[]) =>
-    setContent((prev) => ({ ...prev, [key]: { ...prev[key], sections } }));
-
-  const renderDocEditor = (key: LegalDocKey) => {
-    const doc = content[key];
     return (
       <>
         <div className="legal-admin-card">
@@ -173,7 +319,7 @@ const LegalPages: React.FC = () => {
                 <input
                   type="text"
                   value={doc.title}
-                  onChange={(e) => patchDoc(key, { title: e.target.value })}
+                  onChange={(e) => patchDoc({ title: e.target.value })}
                 />
               </div>
               <div className="legal-admin-field">
@@ -182,9 +328,7 @@ const LegalPages: React.FC = () => {
                   type="text"
                   value={doc.lastUpdated}
                   placeholder="نوفمبر 2026"
-                  onChange={(e) =>
-                    patchDoc(key, { lastUpdated: e.target.value })
-                  }
+                  onChange={(e) => patchDoc({ lastUpdated: e.target.value })}
                 />
               </div>
             </div>
@@ -193,11 +337,17 @@ const LegalPages: React.FC = () => {
               <input
                 type="text"
                 value={doc.subtitle}
-                onChange={(e) => patchDoc(key, { subtitle: e.target.value })}
+                onChange={(e) => patchDoc({ subtitle: e.target.value })}
               />
             </div>
           </div>
         </div>
+
+        {doc.sections.length === 0 && (
+          <p className="legal-admin-empty">
+            لا أقسام بعد. أضف أول قسم وستظهر الصفحة للعملاء بعنوانها وأقسامها.
+          </p>
+        )}
 
         {doc.sections.map((section, index) => (
           <div className="legal-admin-card" key={section.id}>
@@ -211,9 +361,7 @@ const LegalPages: React.FC = () => {
                   type="button"
                   title="تحريك لأعلى"
                   disabled={index === 0}
-                  onClick={() =>
-                    setSections(key, move(doc.sections, index, -1))
-                  }
+                  onClick={() => setSections(move(doc.sections, index, -1))}
                 >
                   <ChevronUp size={18} />
                 </button>
@@ -221,7 +369,7 @@ const LegalPages: React.FC = () => {
                   type="button"
                   title="تحريك لأسفل"
                   disabled={index === doc.sections.length - 1}
-                  onClick={() => setSections(key, move(doc.sections, index, 1))}
+                  onClick={() => setSections(move(doc.sections, index, 1))}
                 >
                   <ChevronDown size={18} />
                 </button>
@@ -231,10 +379,7 @@ const LegalPages: React.FC = () => {
                   title="حذف القسم"
                   onClick={() => {
                     if (window.confirm("حذف هذا القسم؟")) {
-                      setSections(
-                        key,
-                        doc.sections.filter((_, i) => i !== index),
-                      );
+                      setSections(doc.sections.filter((_, i) => i !== index));
                     }
                   }}
                 >
@@ -250,7 +395,7 @@ const LegalPages: React.FC = () => {
                   type="text"
                   value={section.heading}
                   onChange={(e) =>
-                    patchSection(key, index, { heading: e.target.value })
+                    patchSection(index, { heading: e.target.value })
                   }
                 />
               </div>
@@ -266,7 +411,7 @@ const LegalPages: React.FC = () => {
                   rows={3}
                   value={section.body}
                   onChange={(e) =>
-                    patchSection(key, index, { body: e.target.value })
+                    patchSection(index, { body: e.target.value })
                   }
                 />
               </div>
@@ -276,7 +421,7 @@ const LegalPages: React.FC = () => {
                 <select
                   value={section.listType}
                   onChange={(e) =>
-                    patchSection(key, index, {
+                    patchSection(index, {
                       listType: e.target.value as LegalListType,
                     })
                   }
@@ -299,7 +444,7 @@ const LegalPages: React.FC = () => {
                         type="text"
                         value={item}
                         onChange={(e) =>
-                          patchSection(key, index, {
+                          patchSection(index, {
                             items: section.items.map((value, i) =>
                               i === itemIndex ? e.target.value : value,
                             ),
@@ -311,7 +456,7 @@ const LegalPages: React.FC = () => {
                         className="danger"
                         title="حذف البند"
                         onClick={() =>
-                          patchSection(key, index, {
+                          patchSection(index, {
                             items: section.items.filter(
                               (_, i) => i !== itemIndex,
                             ),
@@ -326,9 +471,7 @@ const LegalPages: React.FC = () => {
                     type="button"
                     className="legal-admin-add small"
                     onClick={() =>
-                      patchSection(key, index, {
-                        items: [...section.items, ""],
-                      })
+                      patchSection(index, { items: [...section.items, ""] })
                     }
                   >
                     <Plus size={16} />
@@ -348,7 +491,7 @@ const LegalPages: React.FC = () => {
                   rows={2}
                   value={section.highlight}
                   onChange={(e) =>
-                    patchSection(key, index, { highlight: e.target.value })
+                    patchSection(index, { highlight: e.target.value })
                   }
                 />
               </div>
@@ -359,7 +502,7 @@ const LegalPages: React.FC = () => {
         <button
           type="button"
           className="legal-admin-add"
-          onClick={() => setSections(key, [...doc.sections, emptySection()])}
+          onClick={() => setSections([...doc.sections, emptySection()])}
         >
           <Plus size={18} />
           إضافة قسم جديد
@@ -377,9 +520,7 @@ const LegalPages: React.FC = () => {
                 <input
                   type="text"
                   value={doc.contactTitle}
-                  onChange={(e) =>
-                    patchDoc(key, { contactTitle: e.target.value })
-                  }
+                  onChange={(e) => patchDoc({ contactTitle: e.target.value })}
                 />
               </div>
               <div className="legal-admin-field">
@@ -387,9 +528,7 @@ const LegalPages: React.FC = () => {
                 <input
                   type="text"
                   value={doc.contactButton}
-                  onChange={(e) =>
-                    patchDoc(key, { contactButton: e.target.value })
-                  }
+                  onChange={(e) => patchDoc({ contactButton: e.target.value })}
                 />
               </div>
             </div>
@@ -398,12 +537,93 @@ const LegalPages: React.FC = () => {
               <input
                 type="text"
                 value={doc.contactText}
-                onChange={(e) => patchDoc(key, { contactText: e.target.value })}
+                onChange={(e) => patchDoc({ contactText: e.target.value })}
               />
             </div>
           </div>
         </div>
       </>
+    );
+  };
+
+  /** بطاقة إعدادات صفحة الأدمن: الاسم، المسار، الظهور في التذييل، الحذف */
+  const renderPageSettings = (page: LegalCustomPage) => {
+    const error = slugErrors.get(page.id);
+    return (
+      <div className="legal-admin-card">
+        <div className="legal-admin-card-head">
+          <Link2 size={20} />
+          <h2>إعدادات الصفحة ومسارها</h2>
+          <div className="legal-admin-actions">
+            <button
+              type="button"
+              className="danger"
+              title="حذف الصفحة"
+              onClick={() => deletePage(page)}
+            >
+              <Trash2 size={18} />
+            </button>
+          </div>
+        </div>
+        <div className="legal-admin-body">
+          <div className="legal-admin-row">
+            <div className="legal-admin-field">
+              <label>
+                اسم الصفحة
+                <span className="legal-admin-hint">
+                  يظهر في تذييل المتجر وفي هذه القائمة
+                </span>
+              </label>
+              <input
+                type="text"
+                value={page.label}
+                onChange={(e) => patchPage(page.id, { label: e.target.value })}
+              />
+            </div>
+            <div className="legal-admin-field">
+              <label>
+                مسار الصفحة
+                <span className="legal-admin-hint">
+                  حروف إنجليزية صغيرة وأرقام وشرطات، مثل: returns
+                </span>
+              </label>
+              <div className="legal-admin-slug">
+                <span className="legal-admin-slug-prefix">/</span>
+                <input
+                  type="text"
+                  value={page.slug}
+                  placeholder="returns"
+                  className={error ? "has-error" : ""}
+                  onChange={(e) =>
+                    patchPage(page.id, { slug: liveSlug(e.target.value) })
+                  }
+                  onBlur={(e) =>
+                    patchPage(page.id, { slug: normalizeSlug(e.target.value) })
+                  }
+                />
+              </div>
+              {error ? (
+                <p className="legal-admin-error">{error}</p>
+              ) : (
+                <p className="legal-admin-hint">
+                  ستكون الصفحة على: /{normalizeSlug(page.slug)}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <label className="legal-admin-checkbox">
+            <input
+              type="checkbox"
+              checked={page.showInFooter}
+              onChange={(e) =>
+                patchPage(page.id, { showInFooter: e.target.checked })
+              }
+            />
+            <span>إظهار رابط الصفحة في تذييل المتجر</span>
+          </label>
+        </div>
+      </div>
     );
   };
 
@@ -677,6 +897,46 @@ const LegalPages: React.FC = () => {
     );
   };
 
+  // ==================== العرض ====================
+
+  const renderActiveEditor = () => {
+    if (activeTab.kind === "fixed") {
+      if (activeTab.key === "faq") return renderFaqEditor();
+      const key: LegalDocKey = activeTab.key;
+      return renderDocEditor(
+        content[key],
+        (patch) =>
+          setContent((prev) => ({
+            ...prev,
+            [key]: { ...prev[key], ...patch },
+          })),
+        (sections) =>
+          setContent((prev) => ({
+            ...prev,
+            [key]: { ...prev[key], sections },
+          })),
+      );
+    }
+
+    if (!activePage) return null;
+    const id = activePage.id;
+    const patchDoc = (patch: Partial<LegalDocument>) =>
+      setContent((prev) => ({
+        ...prev,
+        pages: prev.pages.map((page) =>
+          page.id === id ? { ...page, doc: { ...page.doc, ...patch } } : page,
+        ),
+      }));
+    return (
+      <>
+        {renderPageSettings(activePage)}
+        {renderDocEditor(activePage.doc, patchDoc, (sections) =>
+          patchDoc({ sections }),
+        )}
+      </>
+    );
+  };
+
   if (loading) {
     return (
       <div className="legal-admin-page">
@@ -694,30 +954,35 @@ const LegalPages: React.FC = () => {
         <div>
           <h1>الصفحات القانونية</h1>
           <p className="legal-admin-lead">
-            كل ما تكتبه هنا يظهر مباشرة للعملاء في صفحات المتجر.
+            كل ما تكتبه هنا يظهر مباشرة للعملاء في صفحات المتجر، ويمكنك إضافة
+            صفحات جديدة بمسارها الخاص.
           </p>
         </div>
         <div className="legal-admin-head-actions">
           {isDirty && (
             <span className="legal-admin-dirty">تغييرات غير محفوظة</span>
           )}
-          <a
-            className="btn btn-outline"
-            href={LEGAL_PAGE_META[activeTab].path}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <ExternalLink size={18} />
-            معاينة الصفحة
-          </a>
-          <button
-            type="button"
-            className="btn btn-outline"
-            onClick={handleRestoreDefaults}
-          >
-            <RotateCcw size={18} />
-            استعادة النص الافتراضي
-          </button>
+          {previewPath && (
+            <a
+              className="btn btn-outline"
+              href={previewPath}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <ExternalLink size={18} />
+              معاينة الصفحة
+            </a>
+          )}
+          {activeTab.kind === "fixed" && (
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={handleRestoreDefaults}
+            >
+              <RotateCcw size={18} />
+              استعادة النص الافتراضي
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-primary"
@@ -736,25 +1001,114 @@ const LegalPages: React.FC = () => {
 
       <div className="legal-admin-layout">
         <div className="legal-admin-tabs">
-          {tabs.map((tab) => (
+          <p className="legal-admin-tabs-title">صفحات المتجر الثابتة</p>
+          {FIXED_TABS.map((tab) => (
             <button
-              key={tab.id}
+              key={tab.key}
               type="button"
-              className={`tab-btn ${activeTab === tab.id ? "active" : ""}`}
-              onClick={() => setActiveTab(tab.id)}
+              className={`tab-btn ${
+                activeTab.kind === "fixed" && activeTab.key === tab.key
+                  ? "active"
+                  : ""
+              }`}
+              onClick={() => setActiveTab({ kind: "fixed", key: tab.key })}
             >
               <tab.icon size={20} />
-              <span>{tab.label}</span>
+              <span>{LEGAL_PAGE_META[tab.key].label}</span>
             </button>
           ))}
+
+          <p className="legal-admin-tabs-title">صفحات أضفتها</p>
+          {content.pages.length === 0 && (
+            <p className="legal-admin-tabs-empty">
+              لا صفحات بعد — أضف صفحة واختر مسارها.
+            </p>
+          )}
+          {content.pages.map((page) => (
+            <button
+              key={page.id}
+              type="button"
+              className={`tab-btn ${
+                activeTab.kind === "page" && activeTab.id === page.id
+                  ? "active"
+                  : ""
+              }`}
+              onClick={() => setActiveTab({ kind: "page", id: page.id })}
+            >
+              <FileText size={20} />
+              <span className="legal-admin-tab-text">
+                {page.label || "صفحة بلا اسم"}
+                <small>
+                  {slugErrors.has(page.id)
+                    ? "مسار غير صالح"
+                    : `/${normalizeSlug(page.slug)}`}
+                </small>
+              </span>
+            </button>
+          ))}
+
+          <button
+            type="button"
+            className="legal-admin-add small full"
+            onClick={() => setPicker(true)}
+          >
+            <FilePlus2 size={16} />
+            إضافة صفحة جديدة
+          </button>
         </div>
 
         <div className="legal-admin-content">
-          {activeTab === "faq"
-            ? renderFaqEditor()
-            : renderDocEditor(activeTab as LegalDocKey)}
+          <h2 className="legal-admin-active-title">{activeLabel}</h2>
+          {renderActiveEditor()}
         </div>
       </div>
+
+      {picker && (
+        <div
+          className="legal-admin-picker-backdrop"
+          role="presentation"
+          onClick={() => setPicker(false)}
+        >
+          <div
+            className="legal-admin-picker"
+            role="dialog"
+            aria-modal="true"
+            aria-label="إضافة صفحة جديدة"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="legal-admin-picker-head">
+              <h3>إضافة صفحة جديدة</h3>
+              <button
+                type="button"
+                title="إغلاق"
+                onClick={() => setPicker(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p className="legal-admin-picker-lead">
+              ابدأ من قالب جاهز أو من صفحة فارغة. المسار والعنوان والأقسام كلها
+              قابلة للتعديل بعد الإضافة.
+            </p>
+            {LEGAL_PAGE_TEMPLATES.map((template) => (
+              <button
+                key={template.id}
+                type="button"
+                className="legal-admin-template"
+                onClick={() => addPage(template)}
+              >
+                <span className="legal-admin-template-label">
+                  {template.label}
+                  {template.slug && <small>/{template.slug}</small>}
+                </span>
+                <span className="legal-admin-template-desc">
+                  {template.description}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

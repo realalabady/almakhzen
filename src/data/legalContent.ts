@@ -1,10 +1,16 @@
 // ==================== محتوى الصفحات القانونية ====================
-// الصفحات القانونية (الإرجاع، الشحن، الخصوصية، الأسئلة الشائعة) لم تعد نصوصاً
-// مكتوبة داخل مكوّنات React. هي بيانات تُقرأ من Firestore (settings/legal)
-// ويحررها الأدمن من لوحة التحكم، مع هذا الملف كنسخة افتراضية:
-//   • أول زيارة قبل أي حفظ: لا يوجد مستند في Firestore، فتعرض الصفحات هذه القيم.
-//   • زر "استعادة النص الافتراضي" في اللوحة يعيد الصفحة إلى ما هنا.
-// لذلك يجب أن يبقى هذا الملف هو النص الرسمي المعتمد للمتجر، لا نصاً تجريبياً.
+// الصفحات القانونية بيانات تُقرأ من Firestore (settings/legal) ويحررها الأدمن
+// من لوحة التحكم، لا نصوص مكتوبة داخل مكوّنات React. وهي نوعان:
+//
+//   1) صفحات ثابتة لها مسار في App.tsx: الشحن /shipping، الخصوصية /privacy،
+//      الأسئلة الشائعة /faq. نصّها الافتراضي هنا، وزر "استعادة النص الافتراضي"
+//      في اللوحة يعيدها إلى ما في هذا الملف.
+//
+//   2) صفحات يُنشئها الأدمن بنفسه (LegalContent.pages): هو من يكتب المسار
+//      (slug) والعنوان والأقسام، ويخدمها المسار الديناميكي /:slug. لا نص
+//      افتراضي لها — القائمة تبدأ فارغة، ويبدأ الأدمن من قالب أو من صفحة
+//      فارغة. سياسة الاسترجاع صارت من هذا النوع (قالب "returns" أدناه) بعد
+//      إزالة مسار /returns الثابت.
 
 export type LegalListType = "none" | "ul" | "ol";
 
@@ -50,24 +56,95 @@ export interface FaqDocument {
   contactButton: string;
 }
 
+/**
+ * صفحة قانونية أنشأها الأدمن من لوحة التحكم. لا مسار لها في App.tsx: المسار
+ * الديناميكي `/:slug` يبحث عن `slug` هنا، ويعرض 404 إن لم يجده.
+ */
+export interface LegalCustomPage {
+  id: string;
+  /** جزء المسار بعد الدومين بلا "/" — "returns" يعني /returns */
+  slug: string;
+  /** الاسم في تذييل المتجر وفي قائمة اللوحة */
+  label: string;
+  /** إظهار الرابط في تذييل المتجر */
+  showInFooter: boolean;
+  doc: LegalDocument;
+}
+
 export interface LegalContent {
-  returns: LegalDocument;
   shipping: LegalDocument;
   privacy: LegalDocument;
   faq: FaqDocument;
+  /** صفحات الأدمن — تبدأ فارغة ويضيفها هو */
+  pages: LegalCustomPage[];
 }
 
-/** مفاتيح الصفحات ذات البنية الموحّدة (كل شيء عدا الأسئلة الشائعة) */
-export type LegalDocKey = "returns" | "shipping" | "privacy";
+/** الصفحات الثابتة ذات البنية الموحّدة (الأسئلة الشائعة بنيتها مختلفة) */
+export type LegalDocKey = "shipping" | "privacy";
+
+/** مفاتيح الصفحات الثابتة التي لها مسار في App.tsx */
+export type LegalFixedKey = "shipping" | "privacy" | "faq";
 
 export const LEGAL_PAGE_META: Record<
-  keyof LegalContent,
+  LegalFixedKey,
   { label: string; path: string }
 > = {
-  returns: { label: "سياسة الاسترجاع والاستبدال", path: "/returns" },
   shipping: { label: "سياسة الشحن والتوصيل", path: "/shipping" },
   privacy: { label: "سياسة الخصوصية", path: "/privacy" },
   faq: { label: "الأسئلة الشائعة", path: "/faq" },
+};
+
+/**
+ * مسارات المتجر الثابتة في App.tsx. المسار الديناميكي `/:slug` أقل أولوية من
+ * المسار الثابت في React Router، فصفحة بـ slug="cart" لن تُعرض أبداً — نمنع
+ * الاسم في اللوحة بدل أن نترك الأدمن ينشئ صفحة لا تظهر.
+ */
+export const RESERVED_SLUGS = [
+  "about",
+  "account",
+  "cart",
+  "checkout",
+  "contact",
+  "dashboard",
+  "faq",
+  "forgot-password",
+  "invoice",
+  "login",
+  "order-confirmation",
+  "privacy",
+  "product",
+  "products",
+  "register",
+  "shipping",
+  "wishlist",
+];
+
+/**
+ * يحوّل ما يكتبه الأدمن إلى جزء مسار صالح: حروف صغيرة، الفراغات شُرَط، ولا
+ * رموز تحتاج ترميزاً في الرابط. العربية مسموحة (المتجر عربي) لكن اللاتينية
+ * أنظف في الرابط.
+ */
+export const normalizeSlug = (value: string): string =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/^\/+|\/+$/g, "")
+    .replace(/[\s_]+/g, "-")
+    .replace(/[^a-z0-9\u0600-\u06FF-]/g, "")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/** رسالة الخطأ إن كان المسار غير صالح، أو null إن كان صالحاً */
+export const slugError = (
+  slug: string,
+  otherSlugs: string[],
+): string | null => {
+  if (!slug) return "اكتب مسار الصفحة (مثل: returns)";
+  if (RESERVED_SLUGS.includes(slug))
+    return `المسار "${slug}" محجوز لصفحة أخرى في المتجر — اختر غيره`;
+  if (otherSlugs.includes(slug))
+    return `يوجد صفحة أخرى بالمسار "${slug}" — لا يمكن تكراره`;
+  return null;
 };
 
 const section = (
@@ -79,10 +156,11 @@ const section = (
   highlight = "",
 ): LegalSection => ({ id, heading, body, listType, items, highlight });
 
-// ==================== سياسة الاسترجاع والاستبدال ====================
-// مصدر النص: ضوابط الاسترجاع والاستبدال للأقمشة المعتمدة للمتجر.
+// ==================== قالب: سياسة الاسترجاع والاستبدال ====================
+// لم تعد صفحة ثابتة. هذا قالب يبدأ منه الأدمن عند إضافة الصفحة من اللوحة،
+// ومصدر نصه ضوابط الاسترجاع والاستبدال المعتمدة للمتجر.
 
-const returnsDefault: LegalDocument = {
+const returnsTemplate: LegalDocument = {
   title: "سياسة الاسترجاع والاستبدال",
   subtitle: "ضوابط استرجاع واستبدال الأقمشة لدى متجرنا",
   sections: [
@@ -397,19 +475,119 @@ const faqDefault: FaqDocument = {
 };
 
 export const DEFAULT_LEGAL_CONTENT: LegalContent = {
-  returns: returnsDefault,
   shipping: shippingDefault,
   privacy: privacyDefault,
   faq: faqDefault,
+  pages: [],
 };
+
+/** مستند فارغ لصفحة جديدة */
+export const emptyLegalDocument = (title = ""): LegalDocument => ({
+  title,
+  subtitle: "",
+  sections: [],
+  contactTitle: "",
+  contactText: "",
+  contactButton: "",
+  lastUpdated: "",
+});
+
+/**
+ * قوالب "إضافة صفحة" في اللوحة. القالب نقطة بداية تُنسخ مرة واحدة عند
+ * الإضافة، لا رابط دائم: بعد الإضافة يصبح النص ملك الصفحة ويحرره الأدمن.
+ */
+export interface LegalPageTemplate {
+  id: string;
+  label: string;
+  description: string;
+  slug: string;
+  doc: LegalDocument;
+}
+
+export const LEGAL_PAGE_TEMPLATES: LegalPageTemplate[] = [
+  {
+    id: "blank",
+    label: "صفحة فارغة",
+    description: "ابدأ من الصفر: عنوان ومسار، ثم أضف الأقسام بنفسك.",
+    slug: "",
+    doc: emptyLegalDocument("صفحة جديدة"),
+  },
+  {
+    id: "returns",
+    label: "سياسة الاسترجاع والاستبدال",
+    description:
+      "النص المعتمد لضوابط الاسترجاع والاستبدال — عدّله كما تشاء بعد الإضافة.",
+    slug: "returns",
+    doc: returnsTemplate,
+  },
+];
 
 /** نسخة عميقة — حتى لا يعدّل محرر اللوحة الثوابت الافتراضية نفسها */
 export const cloneLegalContent = <T>(value: T): T =>
   JSON.parse(JSON.stringify(value)) as T;
 
+/** يكمل حقول مستند قادم من Firestore حتى لا ينهار العرض على حقل ناقص */
+const normalizeDoc = (
+  stored: Partial<LegalDocument> | null | undefined,
+): LegalDocument => ({
+  title: stored?.title ?? "",
+  subtitle: stored?.subtitle ?? "",
+  sections: Array.isArray(stored?.sections)
+    ? stored.sections.map((raw, index) => {
+        const s = (raw ?? {}) as Partial<LegalSection>;
+        return {
+          id: s.id || `section-${index}`,
+          heading: s.heading ?? "",
+          body: s.body ?? "",
+          listType:
+            s.listType === "ul" || s.listType === "ol" ? s.listType : "none",
+          items: Array.isArray(s.items)
+            ? s.items.filter((item): item is string => typeof item === "string")
+            : [],
+          highlight: s.highlight ?? "",
+        };
+      })
+    : [],
+  contactTitle: stored?.contactTitle ?? "",
+  contactText: stored?.contactText ?? "",
+  contactButton: stored?.contactButton ?? "",
+  lastUpdated: stored?.lastUpdated ?? "",
+});
+
+/**
+ * صفحات الأدمن كما تُقرأ من Firestore. لا نص افتراضي يسندها، فأي حقل ناقص
+ * يُكمَّل هنا، والصفحة بلا slug صالح تُستبعد (مسار لا يمكن الوصول إليه).
+ */
+export const normalizeCustomPages = (stored: unknown): LegalCustomPage[] => {
+  if (!Array.isArray(stored)) return [];
+  return stored
+    .map((raw, index): LegalCustomPage | null => {
+      if (!raw || typeof raw !== "object") return null;
+      const entry = raw as Partial<LegalCustomPage>;
+      const slug = normalizeSlug(String(entry.slug ?? ""));
+      if (!slug || RESERVED_SLUGS.includes(slug)) return null;
+      const doc = normalizeDoc(entry.doc);
+      return {
+        id: entry.id || `page-${index}`,
+        slug,
+        label: entry.label || doc.title || slug,
+        // الصفحات القديمة قبل إضافة الحقل تظهر في التذييل
+        showInFooter: entry.showInFooter !== false,
+        doc,
+      };
+    })
+    .filter((page): page is LegalCustomPage => page !== null)
+    // slug مكرر يعني مساراً واحداً بصفحتين؛ الأولى تفوز
+    .filter(
+      (page, index, all) =>
+        all.findIndex((other) => other.slug === page.slug) === index,
+    );
+};
+
 /**
  * يدمج ما هو محفوظ في Firestore فوق الافتراضي.
  * مستند ناقص (مثلاً حُفظت صفحة الشحن وحدها) يجب ألا يُفرغ بقية الصفحات.
+ * أما `pages` فلا افتراضي لها: المحفوظ وحده هو المصدر، وغيابه = لا صفحات.
  */
 export const mergeLegalContent = (
   stored: Partial<LegalContent> | null | undefined,
@@ -417,11 +595,11 @@ export const mergeLegalContent = (
   const base = cloneLegalContent(DEFAULT_LEGAL_CONTENT);
   if (!stored) return base;
   return {
-    returns: stored.returns ? { ...base.returns, ...stored.returns } : base.returns,
     shipping: stored.shipping
       ? { ...base.shipping, ...stored.shipping }
       : base.shipping,
     privacy: stored.privacy ? { ...base.privacy, ...stored.privacy } : base.privacy,
     faq: stored.faq ? { ...base.faq, ...stored.faq } : base.faq,
+    pages: normalizeCustomPages(stored.pages),
   };
 };

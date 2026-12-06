@@ -8,26 +8,18 @@ import {
 } from "../data/legalContent";
 
 /**
- * محتوى الصفحات القانونية كما يراه الزائر.
+ * قراءة واحدة مشتركة لمستند settings/legal.
  *
- * يبدأ بالنص الافتراضي فوراً (لا وميض صفحة فارغة ولا انتظار الشبكة)، ثم
- * يستبدله بما حفظه الأدمن من لوحة التحكم بعد قراءة واحدة من Firestore.
- * إذا فشلت القراءة أو لم يُحفظ شيء بعد، تبقى النصوص الافتراضية معروضة.
- *
- * قراءة واحدة لا onSnapshot: النص القانوني لا يتغير أثناء تصفح العميل،
- * ومستمع دائم على كل صفحة قانونية تكلفة بلا مقابل.
+ * التذييل يستعمل نفس البيانات في كل صفحة من المتجر (روابط صفحات الأدمن)، فلو
+ * قرأ كل مكوّن بنفسه صار لكل تنقّل قراءتان أو أكثر لمستند لا يتغير أثناء
+ * التصفح. الوعد يُحفظ هنا فيُقرأ المستند مرة واحدة لكل تحميل للصفحة.
  */
-export const useLegalContent = (): LegalContent => {
-  const [content, setContent] = useState<LegalContent>(() =>
-    cloneLegalContent(DEFAULT_LEGAL_CONTENT),
-  );
+let cache: Promise<LegalContent> | null = null;
 
-  useEffect(() => {
-    let active = true;
-    getLegalContent()
-      .then((stored) => {
-        if (active && stored) setContent(mergeLegalContent(stored));
-      })
+const loadLegalContent = (): Promise<LegalContent> => {
+  if (!cache) {
+    cache = getLegalContent()
+      .then((stored) => mergeLegalContent(stored))
       .catch((error) => {
         // قبل نشر قواعد settings/legal تعود القراءة بـ permission-denied.
         // الصفحة تبقى على النص الافتراضي بدل أن تنهار.
@@ -35,11 +27,51 @@ export const useLegalContent = (): LegalContent => {
           "[Legal] تعذّرت قراءة settings/legal، سيُعرض النص الافتراضي:",
           error instanceof Error ? error.message : error,
         );
+        // لا نُبقي وعداً فاشلاً في الذاكرة: تنقّل تالٍ يستحق محاولة جديدة.
+        cache = null;
+        return cloneLegalContent(DEFAULT_LEGAL_CONTENT);
       });
+  }
+  return cache;
+};
+
+/** تُستدعى بعد الحفظ من اللوحة حتى يرى الأدمن نصه الجديد بلا إعادة تحميل */
+export const invalidateLegalContentCache = () => {
+  cache = null;
+};
+
+export interface LegalContentState {
+  content: LegalContent;
+  /** false قبل وصول المستند — صفحة الأدمن تحتاجها حتى لا تُظهر 404 قبل القراءة */
+  loaded: boolean;
+}
+
+/**
+ * محتوى الصفحات القانونية كما يراه الزائر، مع حالة التحميل.
+ *
+ * يبدأ بالنص الافتراضي فوراً (لا وميض صفحة فارغة ولا انتظار الشبكة)، ثم
+ * يستبدله بما حفظه الأدمن من لوحة التحكم. الصفحات التي ينشئها الأدمن
+ * (content.pages) لا يسندها نص افتراضي، فهي فارغة حتى يصل المستند — ومن هنا
+ * الحاجة إلى `loaded`.
+ */
+export const useLegalContentState = (): LegalContentState => {
+  const [state, setState] = useState<LegalContentState>(() => ({
+    content: cloneLegalContent(DEFAULT_LEGAL_CONTENT),
+    loaded: false,
+  }));
+
+  useEffect(() => {
+    let active = true;
+    loadLegalContent().then((content) => {
+      if (active) setState({ content, loaded: true });
+    });
     return () => {
       active = false;
     };
   }, []);
 
-  return content;
+  return state;
 };
+
+/** المحتوى وحده — للصفحات الثابتة التي لها نص افتراضي يُعرض أثناء القراءة */
+export const useLegalContent = (): LegalContent => useLegalContentState().content;

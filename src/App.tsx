@@ -37,8 +37,9 @@ const ForgotPassword = lazy(() => import("./pages/ForgotPassword/ForgotPassword"
 const NotFound = lazy(() => import("./pages/NotFound/NotFound"));
 const Privacy = lazy(() => import("./pages/Legal/Privacy"));
 const Shipping = lazy(() => import("./pages/Legal/Shipping"));
-const Returns = lazy(() => import("./pages/Legal/Returns"));
 const FAQ = lazy(() => import("./pages/Legal/FAQ"));
+// الصفحات التي ينشئها الأدمن من /dashboard/legal — تُخدم من settings/legal
+const CustomLegalPage = lazy(() => import("./pages/Legal/CustomLegalPage"));
 const OrderConfirmation = lazy(() => import("./pages/OrderConfirmation/OrderConfirmation"));
 const InvoiceView = lazy(() => import("./pages/InvoiceView/InvoiceView"));
 
@@ -306,14 +307,6 @@ const App: React.FC = () => {
           }
         />
         <Route
-          path="/returns"
-          element={
-            <StoreLayout>
-              <Returns />
-            </StoreLayout>
-          }
-        />
-        <Route
           path="/faq"
           element={
             <StoreLayout>
@@ -322,7 +315,22 @@ const App: React.FC = () => {
           }
         />
 
-        {/* 404 */}
+        {/*
+          صفحات الأدمن: أي عنوان من مستوى واحد لم يطابق مساراً ثابتاً أعلاه.
+          React Router يرجّح المسار الثابت على `/:slug`، فلا يسرق هذا المسار
+          /cart ولا /products. إن لم يوجد slug مطابق في settings/legal.pages
+          عُرضت صفحة 404 من داخل المكوّن. لذلك يجب أن يبقى آخر مسار قبل `*`.
+        */}
+        <Route
+          path="/:slug"
+          element={
+            <StoreLayout>
+              <CustomLegalPage />
+            </StoreLayout>
+          }
+        />
+
+        {/* 404 — المسارات متعددة المستويات غير المعروفة */}
         <Route
           path="*"
           element={

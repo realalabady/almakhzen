@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Smartphone, Phone, MessageCircle, ScanLine } from "lucide-react";
 import { useStore, DEFAULT_STORE_INFO } from "../../store/useStore";
 import { DEFAULT_BUSINESS_INFO, crVerifyLink } from "../../config/business";
+import { useLegalContent } from "../../hooks/useLegalContent";
 import "./Footer.css";
 
 // علامات المنصّات مرسومة هنا مباشرة: lucide لم يعد يوزّع أيقونات العلامات.
@@ -27,10 +28,12 @@ const SOCIAL = [
   },
 ];
 
+// الروابط الثابتة فقط. سياسة الاسترجاع وأي صفحة قانونية أخرى يضيفها الأدمن
+// من لوحة التحكم (/dashboard/legal) وتُضاف هنا تلقائياً عند تفعيل
+// "إظهار في تذييل المتجر" — لذلك لا يوجد /returns مكتوب هنا.
 const PAGES = [
   { to: "/about", label: "من نحن - المخزن الخاص" },
   { to: "/privacy", label: "سياسة الاستخدام والخصوصية" },
-  { to: "/returns", label: "سياسة الاستبدال والاسترجاع" },
 ];
 
 const PAYMENTS = [
@@ -43,6 +46,11 @@ const PAYMENTS = [
 
 const Footer: React.FC = () => {
   const { storeInfo, businessInfo } = useStore();
+  const legal = useLegalContent();
+  // صفحات الأدمن المختارة للظهور في التذييل، بعد الروابط الثابتة
+  const adminPages = legal.pages
+    .filter((page) => page.showInFooter)
+    .map((page) => ({ to: `/${page.slug}`, label: page.label }));
   const storeName = storeInfo.storeName || "المخزن الخاص";
   const phone = storeInfo.storePhone || DEFAULT_STORE_INFO.storePhone;
   const digits = phone.replace(/[^\d]/g, "");
@@ -74,7 +82,7 @@ const Footer: React.FC = () => {
         <div>
           <h4 className="footer-title">روابط مهمة</h4>
           <ul className="footer-links">
-            {PAGES.map((p) => (
+            {[...PAGES, ...adminPages].map((p) => (
               <li key={p.to}>
                 <Link to={p.to}>{p.label}</Link>
               </li>
