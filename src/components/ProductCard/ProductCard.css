@@ -128,6 +128,15 @@
   align-items: baseline;
   gap: 8px;
   margin-top: 2px;
+  /* سعران في بطاقة ضيقة (عمودان على الجوال، أو سعر من أربع خانات):
+     بلا wrap ينكمش عنصر السعر تحت عرض نصه فيطفح فوق السعر الآخر. */
+  flex-wrap: wrap;
+}
+
+.current-price,
+.old-price {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .current-price {

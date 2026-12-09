@@ -1,0 +1,21 @@
+{
+  "domain": "lenstech.com.sa",
+  "storeIdentifier": "314047555",
+  "out": "lenstech-products.json",
+  "groups": [
+    {
+      "label": "السيارة والداش كام",
+      "sourceCategory": "747828302",
+      "category": "dashcams",
+      "subMap": {
+        "ملحقات الداش كام": "dashcam-accessories"
+      }
+    },
+    {
+      "label": "المنزل الذكي",
+      "sourceCategory": "1387648333",
+      "category": "smart-products",
+      "defaultSub": "smart-home"
+    }
+  ]
+}

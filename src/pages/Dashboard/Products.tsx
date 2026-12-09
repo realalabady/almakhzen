@@ -27,6 +27,24 @@ import { scrapeProductByUrl, convertToProductVariants } from "../../services/scr
 import type { Product, ProductVariantType, ProductVariant } from "../../types";
 import "./Products.css";
 
+/**
+ * أرقام الصفحات المعروضة: الأولى والأخيرة وجارتا الحالية، و null مكان الفجوة.
+ * بعرض كل الصفحات كان شريط الترقيم يتمدد خارج البطاقة عند تجاوز ~12 صفحة.
+ */
+const pageWindow = (current: number, total: number): (number | null)[] => {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages = new Set([1, total, current, current - 1, current + 1]);
+  const shown = [...pages].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+  const out: (number | null)[] = [];
+  let prev = 0;
+  for (const p of shown) {
+    if (prev && p - prev > 1) out.push(null);
+    out.push(p);
+    prev = p;
+  }
+  return out;
+};
+
 const Products: React.FC = () => {
   const { products, categories } = useStore();
   const [searchQuery, setSearchQuery] = useState("");
@@ -808,15 +826,21 @@ const Products: React.FC = () => {
             >
               السابق
             </button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-              <button
-                key={page}
-                className={`pagination-btn ${currentPage === page ? "active" : ""}`}
-                onClick={() => setCurrentPage(page)}
-              >
-                {page}
-              </button>
-            ))}
+            {pageWindow(currentPage, totalPages).map((page, i) =>
+              page === null ? (
+                <span key={`gap-${i}`} className="pagination-gap">
+                  …
+                </span>
+              ) : (
+                <button
+                  key={page}
+                  className={`pagination-btn ${currentPage === page ? "active" : ""}`}
+                  onClick={() => setCurrentPage(page)}
+                >
+                  {page}
+                </button>
+              ),
+            )}
             <button
               className="pagination-btn"
               disabled={currentPage === totalPages || totalPages === 0}

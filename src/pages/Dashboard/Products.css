@@ -255,6 +255,14 @@
 .pagination-buttons {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.pagination-gap {
+  align-self: center;
+  color: var(--ink-soft);
+  padding: 0 4px;
 }
 
 .pagination-btn {
