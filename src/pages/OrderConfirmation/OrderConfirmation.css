@@ -93,3 +93,14 @@
   flex-wrap: wrap;
   margin-top: 16px;
 }
+.confirmation-pending {
+  background: #f6edd9;
+  color: #7a5518;
+  border-radius: 12px;
+  padding: 12px 18px;
+  font-weight: 600;
+  line-height: 1.7;
+  margin-bottom: 24px;
+  max-width: 460px;
+}
+

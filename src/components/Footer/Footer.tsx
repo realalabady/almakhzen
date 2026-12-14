@@ -1,9 +1,15 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Smartphone, Phone, MessageCircle, ScanLine } from "lucide-react";
 import { useStore, DEFAULT_STORE_INFO } from "../../store/useStore";
 import { DEFAULT_BUSINESS_INFO, crVerifyLink } from "../../config/business";
 import { useLegalContent } from "../../hooks/useLegalContent";
+import { getSettings } from "../../services/firestore";
+import {
+  PAYMENT_GATEWAYS,
+  paymentMethodLogo,
+} from "../../constants/paymentGateways";
+import type { PublicGatewayStatusMap } from "../../constants/paymentGateways";
 import "./Footer.css";
 
 // علامات المنصّات مرسومة هنا مباشرة: lucide لم يعد يوزّع أيقونات العلامات.
@@ -41,12 +47,58 @@ const PAYMENTS = [
   { src: "/images/payment/credit_card.png", label: "فيزا وماستركارد" },
   { src: "/images/payment/stc_pay.png", label: "STC Pay" },
   { src: "/images/payment/apple_pay.png", label: "Apple Pay" },
-  { src: "/images/payment/emkan.png", label: "إمكان" },
 ];
+
+interface FooterPayment {
+  src: string;
+  label: string;
+}
+
+/**
+ * شعارات الطرق المتاحة فعلاً في هذا المتجر — لا نُعلن طريقة لا يستطيع
+ * العميل استخدامها:
+ *  - إمكان: إن كانت مفعّلة في payment.methods (الـ checkout يُلحقها إن غابت).
+ *  - البوابات (MIS Pay): connected ∧ enabled !== false، نفس شرط الـ checkout
+ *    دون الحد الأدنى. تُقرأ طازجة: بوابة فُصلت تختفي من التذييل أيضاً.
+ */
+function useFooterPaymentLogos(): FooterPayment[] {
+  const [extra, setExtra] = useState<FooterPayment[]>([]);
+  useEffect(() => {
+    let alive = true;
+    getSettings()
+      .then((s) => {
+        const methods = (s?.payment?.methods ?? []) as {
+          id: string;
+          enabled: boolean;
+        }[];
+        const emkan = methods.find((m) => m.id === "emkan");
+        const ids: string[] = [];
+        if (!emkan || emkan.enabled) ids.push("emkan");
+        const status =
+          (s as { paymentGateways?: PublicGatewayStatusMap } | null)
+            ?.paymentGateways || {};
+        for (const g of PAYMENT_GATEWAYS) {
+          const st = status[g.id];
+          if (st?.connected && st.enabled !== false) ids.push(g.id);
+        }
+        const logos = ids
+          .map((id) => paymentMethodLogo(id))
+          .filter((l): l is { src: string; alt: string } => !!l)
+          .map((l) => ({ src: l.src, label: l.alt }));
+        if (alive) setExtra(logos);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return [...PAYMENTS, ...extra];
+}
 
 const Footer: React.FC = () => {
   const { storeInfo, businessInfo } = useStore();
   const legal = useLegalContent();
+  const payments = useFooterPaymentLogos();
   // صفحات الأدمن المختارة للظهور في التذييل، بعد الروابط الثابتة
   const adminPages = legal.pages
     .filter((page) => page.showInFooter)
@@ -200,10 +252,21 @@ const Footer: React.FC = () => {
           <p>
             جميع الحقوق محفوظة | {new Date().getFullYear()} {storeName}
           </p>
-          <ul className="footer-pay">
-            {PAYMENTS.map((p) => (
+          <ul className="footer-pay" aria-label="طرق الدفع المتاحة">
+            {payments.map((p) => (
               <li key={p.src}>
-                <img src={p.src} alt={p.label} title={p.label} loading="lazy" />
+                <img
+                  src={p.src}
+                  alt={p.label}
+                  title={p.label}
+                  loading="lazy"
+                  decoding="async"
+                  // شعار بوابة لم يصل ملفه الرسمي بعد: نُخفي الخانة بدل صورة مكسورة.
+                  onError={(e) => {
+                    const li = e.currentTarget.parentElement;
+                    if (li) li.style.display = "none";
+                  }}
+                />
               </li>
             ))}
           </ul>

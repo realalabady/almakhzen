@@ -9,6 +9,7 @@ interface ConfirmationOrder {
   id: string;
   total?: number;
   paymentStatus?: string;
+  paymentMethod?: string;
   status?: string;
   customer?: string;
 }
@@ -83,6 +84,13 @@ const OrderConfirmation: React.FC = () => {
 
               {order?.paymentStatus === "paid" && (
                 <div className="confirmation-paid">تم الدفع بنجاح ✓</div>
+              )}
+
+              {order?.paymentMethod === "emkan" && order?.paymentStatus !== "paid" && (
+                <div className="confirmation-pending">
+                  طلبك قيد الانتظار. سيتواصل معك المتجر عبر واتساب لإرسال رابط
+                  الدفع حتى تكمل التقسيط على 5 دفعات عبر إمكان.
+                </div>
               )}
 
               <div className="confirmation-actions">

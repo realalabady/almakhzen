@@ -51,6 +51,20 @@ long way (no `requireStoreId`, and none of the deployed `alibaba*`, `oto*`, `nge
 `paymentGateway*`, `madfu*`, `mispay*`, `coupon*`, `auth*Otp` handlers). Deploying it would delete
 live functions every other store depends on.
 
+### Exception: the `almakhzen` functions codebase (payments)
+
+`functions/` now deploys **only** `functions/src/almakhzen.ts` (`package.json` `main`), as its own
+codebase `almakhzen` (`firebase.json`). Every export is prefixed `almakhzen*`, reads `estore2` through
+`firestoreDb()` (`FIRESTORE_DATABASE_ID` in `functions/.env`), and so cannot replace or delete the
+shared functions. Deploy with:
+
+    npx firebase deploy --only functions:almakhzen --project estore-8f76b
+
+It carries MIS Pay (`almakhzenPaymentGateway*`, `almakhzenMispayWebhook`, `almakhzenPaymentReconcileSweep`)
+and a v2 `almakhzenOnOrderCreated` trigger on `estore2` (stock decrement + Emkan owner email).
+`index.ts` stays undeployed. MIS Pay webhook URL:
+`https://us-central1-estore-8f76b.cloudfunctions.net/almakhzenMispayWebhook`.
+
 ---
 
 ---

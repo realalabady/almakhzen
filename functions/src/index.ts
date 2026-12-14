@@ -7,8 +7,60 @@ import * as paypal from "./paypalClient";
 import * as tamara from "./tamaraClient";
 import { scrapeAmazonProduct, scrapeAmazonWithApi } from "./amazonScraper";
 import { sendOrderConfirmationEmail, sendOrderStatusUpdateEmail } from "./emailService";
+import { sendOwnerEmkanNotification } from "./resendService";
+import { STORE_ID_PATTERN, storeDoc, storeRef } from "./storePaths";
+import { buildPaymentGatewayFunctions } from "./paymentGatewayApi";
 
 admin.initializeApp();
+
+// ==================== Multi-tenant helpers (بوابات الدفع) ====================
+// دوال الدفع الجديدة تعمل على stores/{storeId}/* مثل الكود المنشور فعلاً،
+// بينما الدوال القديمة في هذا الملف ما زالت على المسارات العليا. لهذا
+// التحقق هنا خاص بالمتجر (stores/{storeId}/users/{uid}) ولا يمسّ verifyAdmin.
+
+/** يستخرج storeId من حمولة النداء ويتحقق من وجود المتجر وتفعيله. */
+async function requireStoreId(data: unknown): Promise<string> {
+  const raw = (data as Record<string, unknown> | undefined)?.storeId;
+  const storeId = typeof raw === "string" ? raw.trim() : "";
+  if (!storeId || !STORE_ID_PATTERN.test(storeId)) {
+    throw new functions.https.HttpsError(
+      "invalid-argument",
+      "معرف المتجر (storeId) مطلوب",
+    );
+  }
+  const snap = await storeRef(storeId).get();
+  if (!snap.exists || snap.data()?.active === false) {
+    throw new functions.https.HttpsError(
+      "not-found",
+      "المتجر غير موجود أو غير مفعّل",
+    );
+  }
+  return storeId;
+}
+
+/** نسخة لنقاط HTTP العامة: تقرأ storeId من الـ query وتتحقق من شكله فقط. */
+function parseStoreIdParam(value: unknown): string | null {
+  const storeId = typeof value === "string" ? value.trim() : "";
+  return storeId && STORE_ID_PATTERN.test(storeId) ? storeId : null;
+}
+
+/** يتحقق من المتجر ثم من كون المستدعي أدمن *في هذا المتجر*. */
+async function requireStoreAdmin(
+  data: unknown,
+  context: functions.https.CallableContext,
+): Promise<string> {
+  const storeId = await requireStoreId(data);
+  if (!context.auth)
+    throw new functions.https.HttpsError("unauthenticated", "يجب تسجيل الدخول");
+  const userDoc = await storeDoc(storeId, "users", context.auth.uid).get();
+  if (userDoc.data()?.role !== "admin") {
+    throw new functions.https.HttpsError(
+      "permission-denied",
+      "صلاحية الأدمن مطلوبة",
+    );
+  }
+  return storeId;
+}
 
 // التحقق من أن المستخدم أدمن
 async function verifyAdmin(auth: { uid: string } | undefined): Promise<void> {
@@ -1006,6 +1058,46 @@ export const onOrderCreated = functions.firestore
       }
     } catch (emailError) {
       console.error(`Error sending confirmation email for ${orderId}:`, emailError);
+    }
+
+    // ===== 1.b تنبيه صاحب المتجر عبر Resend لطلبات إمكان (بانتظار الدفع) =====
+    // هذا المشغّل قديم ولا يحمل storeId في مساره، فالمتجر من STORE_ID.
+    if (order.paymentMethod === "emkan") {
+      try {
+        const ownerResult = await sendOwnerEmkanNotification(
+          process.env.STORE_ID || "almakhzen",
+          {
+            id: orderId,
+            customer: order.customer || "عميل",
+            email: order.email || "",
+            phone: order.phone || "",
+            items: order.items || [],
+            total: order.total || 0,
+            subtotal: order.subtotal,
+            shippingCost: order.shippingCost,
+            paymentMethod: order.paymentMethod,
+            shippingAddress: order.shippingAddress || "",
+            createdAt: order.createdAt?.toDate?.() || new Date(),
+          },
+        );
+        if (ownerResult.success) {
+          console.log(`Emkan owner notification sent for order ${orderId}`);
+          await snap.ref.update({
+            ownerNotified: true,
+            ownerNotifiedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        } else if (!ownerResult.skipped) {
+          console.error(
+            `Failed to send Emkan owner notification for ${orderId}:`,
+            ownerResult.error,
+          );
+        }
+      } catch (ownerError) {
+        console.error(
+          `Error sending Emkan owner notification for ${orderId}:`,
+          ownerError,
+        );
+      }
     }
 
     // ===== 2. التحقق من إعدادات CJ وإرسال الطلب تلقائياً =====
@@ -2447,3 +2539,32 @@ export const scrapeProductFromUrl = functions
       throw new functions.https.HttpsError("internal", msg);
     }
   });
+
+// ==================== بوابات الدفع (MIS Pay) ====================
+// مجموعة واحدة من الدوال لكل البوابات، تختار المحوّل من خريطة مغلقة على
+// الخادم. تعمل على stores/{storeId}/* في قاعدة FIRESTORE_DATABASE_ID.
+// تحذير: لا تنشر هذا المجلد كاملاً — راجع SHARED-DB.md.
+const paymentGatewayFns = buildPaymentGatewayFunctions({
+  requireStoreId,
+  requireStoreAdmin,
+  parseStoreIdParam,
+});
+
+export const paymentGatewaySaveSettings =
+  paymentGatewayFns.paymentGatewaySaveSettings;
+export const paymentGatewayTestConnection =
+  paymentGatewayFns.paymentGatewayTestConnection;
+export const paymentGatewayGetStatus = paymentGatewayFns.paymentGatewayGetStatus;
+export const paymentGatewaySetEnabled =
+  paymentGatewayFns.paymentGatewaySetEnabled;
+export const paymentGatewayCreateCheckout =
+  paymentGatewayFns.paymentGatewayCreateCheckout;
+export const paymentGatewayResolveReturn =
+  paymentGatewayFns.paymentGatewayResolveReturn;
+export const mispayReturn = paymentGatewayFns.mispayReturn;
+export const mispayWebhook = paymentGatewayFns.mispayWebhook;
+export const paymentReconcileSweep = paymentGatewayFns.paymentReconcileSweep;
+
+// صفحة الدفع الوهمية: لا تفعل شيئاً خارج المحاكي، لأن البوابة الوهمية
+// نفسها غير مسجّلة في الإنتاج.
+export const mockPayPage = paymentGatewayFns.mockPayPage;

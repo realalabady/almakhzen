@@ -1,0 +1,258 @@
+/**
+ * سجل بوابات الدفع — الجانب العميل (المتصفح)
+ *
+ * هذا الملف يحمل *فقط* ما يسمح للمتصفح بمعرفته: المعرّف، الأسماء العربية،
+ * مسار الشعار، و*أشكال* حقول بيانات الاعتماد. لا تُخزَّن أي قيمة سرّية هنا،
+ * ولا يقرر هذا الملف شيئاً عن الاتصال الفعلي — الخادم وحده يملك المحوّلات
+ * (adapters) ويختارها من خريطة مغلقة عبر المعرّف النصّي فقط.
+ *
+ * انظر functions/src/gatewayTypes.ts للنصف الخاص بالخادم.
+ */
+
+import {
+  CalendarClock,
+  Clock,
+  CreditCard,
+  Truck,
+  Wallet,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+
+/** البوابات المدعومة. المعرّف هو اسم مستند الإعدادات الخاص بها أيضاً. */
+export type GatewayId =
+  | "mockpay"
+  | "mispay";
+
+
+export type GatewayEnvironment = "sandbox" | "production";
+
+/**
+ * حقل إدخال واحد في بطاقة إعدادات البوابة بلوحة التحكم.
+ * `key` يطابق اسم الحقل في مستند الإعدادات الخاص (stores/{id}/settings/{gateway}).
+ */
+export interface GatewayCredentialField {
+  key: string;
+  /** التسمية المعروضة (عربية) */
+  label: string;
+  placeholder?: string;
+  kind: "text" | "password" | "select";
+  /** خيارات القائمة المنسدلة عندما kind === "select" */
+  options?: { value: string; label: string }[];
+  required: boolean;
+  /** true ⇒ الخادم لا يُرجعه إلا مُقنّعاً (••••1234)، ولا يُرجعه صريحاً أبداً */
+  secret: boolean;
+  /** تلميح عربي تحت الحقل */
+  help?: string;
+}
+
+export interface GatewayDescriptor {
+  id: GatewayId;
+  /** الاسم العربي في الـ checkout ولوحة التحكم */
+  name: string;
+  /** سطر وصف قصير تحت الاسم في صف طريقة الدفع */
+  description: string;
+  /** ملف داخل public/payments/ */
+  logo: string;
+  logoAlt: string;
+  /** أيقونة بديلة تُرسم حتى يوصل ملف الشعار الرسمي */
+  fallbackIcon: LucideIcon;
+  credentialFields: readonly GatewayCredentialField[];
+  /** الحد الأدنى لمبلغ الطلب بالريال. تحت هذا الحد تُخفى البوابة من الـ checkout. */
+  minAmountSAR?: number;
+  maxAmountSAR?: number;
+  /** redirect = يخرج العميل من الموقع ويعود إلى /payment/return/:gateway */
+  flow: "redirect";
+  /** يُسجّل في دليل الإعداد: هل تطلب البوابة تثبيت IP الخادم؟ */
+  requiresStaticEgressIp?: boolean;
+}
+
+/** خيارات البيئة، مشتركة بين البوابات الثلاث. */
+const ENVIRONMENT_FIELD: GatewayCredentialField = {
+  key: "environment",
+  label: "البيئة",
+  kind: "select",
+  options: [
+    { value: "sandbox", label: "تجربة (Sandbox)" },
+    { value: "production", label: "إنتاج (Production)" },
+  ],
+  required: true,
+  secret: false,
+  help: "ابدأ بالتجربة، ولا تنتقل إلى الإنتاج إلا بعد نجاح طلب حقيقي.",
+};
+
+/**
+ * البوابات المسجّلة.
+ *
+ * ترتيب العرض في لوحة التحكم هو ترتيب هذه القائمة، وهو ترتيب التنفيذ
+ * المتفق عليه: MIS Pay ثم Madfu ثم neoleap.
+ */
+export const PAYMENT_GATEWAYS: readonly GatewayDescriptor[] = [
+  {
+    id: "mispay",
+    name: "MIS Pay",
+    description: "قسّم فاتورتك على أقساط دون فوائد",
+    logo: "/payments/mispay.svg",
+    logoAlt: "MIS Pay",
+    fallbackIcon: CalendarClock,
+    // الحد الأدنى من المزوّد نفسه: أقل منه يُرفض برمز ME13.
+    minAmountSAR: 145,
+    flow: "redirect",
+    requiresStaticEgressIp: true,
+    credentialFields: [
+      {
+        key: "appId",
+        label: "معرّف التطبيق (App ID)",
+        placeholder: "x-app-id",
+        kind: "text",
+        required: true,
+        secret: false,
+        help: "يصدر من فريق MIS Pay عند تسجيل المتجر.",
+      },
+      {
+        key: "appSecret",
+        label: "سرّ التطبيق (App Secret)",
+        placeholder: "x-app-secret",
+        kind: "password",
+        required: true,
+        secret: true,
+        help: "يُستخدم أيضاً لفكّ تشفير الرمز وحمولة العودة. لا تشاركه.",
+      },
+      ENVIRONMENT_FIELD,
+    ],
+  },
+];
+
+/**
+ * بوابة وهمية تظهر في وضع المحاكي فقط (VITE_USE_EMULATORS=true).
+ * تسمح بتشغيل التدفّق كاملاً محلياً دون حساب تاجر حقيقي.
+ */
+const MOCK_GATEWAY: GatewayDescriptor = {
+  id: "mockpay",
+  name: "بوابة وهمية (اختبار)",
+  description: "للاختبار المحلي فقط — لا تظهر في الإنتاج",
+  logo: "/payments/mockpay.svg",
+  logoAlt: "بوابة وهمية",
+  fallbackIcon: Wallet,
+  minAmountSAR: 50,
+  flow: "redirect",
+  credentialFields: [
+    {
+      key: "apiKey",
+      label: "مفتاح وهمي",
+      kind: "text",
+      required: true,
+      secret: false,
+      help: 'أي قيمة تنجح. ابدأها بـ bad_ لاختبار مسار الفشل.',
+    },
+    ENVIRONMENT_FIELD,
+  ],
+};
+
+if (import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS === "true") {
+  (PAYMENT_GATEWAYS as GatewayDescriptor[]).push(MOCK_GATEWAY);
+}
+
+export const GATEWAY_BY_ID: Readonly<Partial<Record<string, GatewayDescriptor>>> =
+  Object.freeze(
+    Object.fromEntries(PAYMENT_GATEWAYS.map((g) => [g.id, g])),
+  );
+
+/** هل هذا المعرّف بوابة مسجّلة (وليس طريقة يدوية)؟ */
+export const isGatewayId = (id: string | undefined): id is GatewayId =>
+  !!id && id in GATEWAY_BY_ID;
+
+/**
+ * الطرق اليدوية التي ينفّذها المتجر بنفسه. سلوكها لا يتغيّر.
+ * cash = الدفع عند الاستلام، bank = تحويل بنكي، emkan = إمكان (بدون API).
+ */
+export const MANUAL_METHOD_IDS = ["cash", "bank", "emkan"] as const;
+
+/**
+ * طرق مُخفاة عن واجهة العميل بقرار صريح. لا تحذف هذه القائمة:
+ * بدونها يُقرأ الفلتر في الـ checkout كأنه سهو.
+ *
+ * بقي فيها "card" (PayPal) وحده: لا محوّل له في السجل، ومفتاحه في لوحة
+ * التحكم كان معطّلاً أصلاً. تمارا وتابي خرجتا منها وأصبحتا بوابتين كاملتين
+ * في السجل، فتظهران للعميل بعد نجاح اختبار الاتصال مثل البقية.
+ */
+export const HIDDEN_METHOD_IDS = ["card"] as const;
+
+/** أوصاف الطرق اليدوية في صف طريقة الدفع (كانت ثلاثية شرطية داخل Checkout). */
+const MANUAL_METHOD_DESCRIPTIONS: Record<string, string> = {
+  cash: "ادفع نقداً عند وصول الطلب",
+  bank: "حوّل المبلغ إلى حساب المتجر ثم أرسل الإيصال",
+  emkan: "تقسيط عبر إمكان — يتواصل معك فريق المتجر لإكمال الإجراء",
+};
+
+/** أيقونات الطرق اليدوية (نفس ما يُرسم اليوم في الـ checkout). */
+const MANUAL_METHOD_ICONS: Record<string, LucideIcon> = {
+  cash: Truck,
+  bank: CreditCard,
+  emkan: Clock,
+};
+
+/** أسماء الطرق اليدوية. */
+const MANUAL_METHOD_LABELS: Record<string, string> = {
+  cash: "الدفع عند الاستلام",
+  bank: "تحويل بنكي",
+  emkan: "إمكان - تقسيط",
+  card: "بطاقة ائتمان",
+  tamara: "تمارا - تقسيط",
+  tabby: "تابي - تقسيط",
+};
+
+/**
+ * الشعارات الرسمية للطرق اليدوية ذات العلامة (public/payments/).
+ * الملف يُؤخذ من حزمة علامة المزوّد فقط — لا يُرسم ولا يُولَّد. ما دام الملف
+ * غائباً يسقط <img> إلى الأيقونة عبر onError في PaymentMethodMedia.
+ */
+const MANUAL_METHOD_LOGOS: Record<string, { src: string; alt: string }> = {
+  emkan: { src: "/images/payment/emkan.png", alt: "إمكان Emkan" },
+};
+
+/** شعار أي طريقة دفع (بوابة أو يدوية)، أو null → الأيقونة. */
+export function paymentMethodLogo(
+  id: string,
+): { src: string; alt: string } | null {
+  const g = GATEWAY_BY_ID[id];
+  if (g) return { src: g.logo, alt: g.logoAlt };
+  return MANUAL_METHOD_LOGOS[id] ?? null;
+}
+
+/**
+ * المصدر الوحيد لاسم طريقة الدفع.
+ * يُستخدم في لوحة التحكم (الجدول، النافذة، تصدير CSV) بدل الثلاثيات الشرطية
+ * التي كانت تُسمّي أي معرّف غير معروف "بطاقة ائتمان".
+ */
+export function paymentMethodLabel(id: string | undefined): string {
+  if (!id) return "غير محدد";
+  return GATEWAY_BY_ID[id]?.name ?? MANUAL_METHOD_LABELS[id] ?? id;
+}
+
+/** وصف طريقة الدفع في صف الـ checkout. */
+export function paymentMethodDescription(id: string): string {
+  return GATEWAY_BY_ID[id]?.description ?? MANUAL_METHOD_DESCRIPTIONS[id] ?? "";
+}
+
+/** أيقونة احتياطية لأي طريقة دفع. */
+export function paymentMethodIcon(id: string): LucideIcon {
+  return GATEWAY_BY_ID[id]?.fallbackIcon ?? MANUAL_METHOD_ICONS[id] ?? Wallet;
+}
+
+/**
+ * الحالة العامة الخالية من الأسرار، تُنسخ إلى settings/store ليقرأها المتجر.
+ * يكتبها Admin SDK وحده (انظر قاعدة settings/store في firestore.rules).
+ */
+export interface PublicGatewayStatus {
+  enabled: boolean;
+  /** true فقط بعد نجاح اختبار اتصال حقيقي على الخادم */
+  connected: boolean;
+  environment: GatewayEnvironment;
+  minAmountSAR?: number;
+  /** Firestore Timestamp عند القراءة الخام، Date بعد التحويل */
+  lastVerifiedAt?: unknown;
+}
+
+export type PublicGatewayStatusMap = Partial<
+  Record<GatewayId, PublicGatewayStatus>
+>;

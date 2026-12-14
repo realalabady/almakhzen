@@ -23,6 +23,7 @@ import {
 } from "../../services/firestore";
 import type { FirestoreOrder } from "../../services/firestore";
 import "./Orders.css";
+import { paymentMethodLabel } from "../../constants/paymentGateways";
 
 type Order = FirestoreOrder;
 
@@ -126,11 +127,7 @@ const Orders: React.FC = () => {
       o.customer || "عميل",
       o.email,
       o.total,
-      o.paymentMethod === "cash"
-        ? "الدفع عند الاستلام"
-        : o.paymentMethod === "bank"
-          ? "تحويل بنكي"
-          : "بطاقة",
+      paymentMethodLabel(o.paymentMethod),
       statusLabels[o.status] || o.status,
       formatDate(o.createdAt),
     ]);
@@ -321,11 +318,7 @@ const Orders: React.FC = () => {
                           <strong>{formatPrice(order.total)} ر.س</strong>
                         </td>
                         <td>
-                          {order.paymentMethod === "cash"
-                            ? "الدفع عند الاستلام"
-                            : order.paymentMethod === "bank"
-                              ? "تحويل بنكي"
-                              : "بطاقة ائتمان"}
+                          {paymentMethodLabel(order.paymentMethod)}
                         </td>
                         <td>
                           {order.paymentStatus === "paid" ? (

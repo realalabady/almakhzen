@@ -206,6 +206,8 @@ const PAYMENT_LABELS: Record<string, { ar: string; en: string }> = {
   paypal: { ar: "باي بال", en: "PayPal" },
   tamara: { ar: "تمارا — تقسيط", en: "Tamara instalments" },
   tabby: { ar: "تابي — تقسيط", en: "Tabby instalments" },
+  emkan: { ar: "إمكان — تقسيط", en: "Emkan instalments" },
+  mispay: { ar: "MIS Pay — تقسيط", en: "MIS Pay instalments" },
 };
 
 export const paymentLabel = (method: string) =>

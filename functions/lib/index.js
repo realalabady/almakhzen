@@ -34,7 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 var _a, _b;
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.scrapeProductFromUrl = exports.tabbyTestConnection = exports.tabbySaveSettings = exports.tabbyGetPaymentStatus = exports.tabbyCapturePayment = exports.tabbyCreateCheckout = exports.tamaraTestConnection = exports.tamaraSaveSettings = exports.tamaraAuthorizeOrder = exports.tamaraGetPaymentStatus = exports.tamaraCreateCheckout = exports.paypalGetOrderStatus = exports.paypalCaptureOrder = exports.paypalCreateOrder = exports.cjImageProxy = exports.cjSyncOrderStatuses = exports.onOrderUpdated = exports.onOrderCreated = exports.cjGetBalance = exports.cjCalculateFreight = exports.cjGetTracking = exports.cjListOrders = exports.cjConfirmOrder = exports.cjCreateOrder = exports.cjGetCategories = exports.cjGetProductInventory = exports.cjGetProductVariants = exports.cjGetProductDetail = exports.cjSearchProducts = exports.merchantSyncProductsApi = exports.merchantSyncProducts = exports.merchantSaveApiSettings = exports.merchantProductsFeed = exports.merchantProductsApi = exports.cjTestConnection = void 0;
+exports.mockPayPage = exports.paymentReconcileSweep = exports.mispayWebhook = exports.mispayReturn = exports.paymentGatewayResolveReturn = exports.paymentGatewayCreateCheckout = exports.paymentGatewaySetEnabled = exports.paymentGatewayGetStatus = exports.paymentGatewayTestConnection = exports.paymentGatewaySaveSettings = exports.scrapeProductFromUrl = exports.tabbyTestConnection = exports.tabbySaveSettings = exports.tabbyGetPaymentStatus = exports.tabbyCapturePayment = exports.tabbyCreateCheckout = exports.tamaraTestConnection = exports.tamaraSaveSettings = exports.tamaraAuthorizeOrder = exports.tamaraGetPaymentStatus = exports.tamaraCreateCheckout = exports.paypalGetOrderStatus = exports.paypalCaptureOrder = exports.paypalCreateOrder = exports.cjImageProxy = exports.cjSyncOrderStatuses = exports.onOrderUpdated = exports.onOrderCreated = exports.cjGetBalance = exports.cjCalculateFreight = exports.cjGetTracking = exports.cjListOrders = exports.cjConfirmOrder = exports.cjCreateOrder = exports.cjGetCategories = exports.cjGetProductInventory = exports.cjGetProductVariants = exports.cjGetProductDetail = exports.cjSearchProducts = exports.merchantSyncProductsApi = exports.merchantSyncProducts = exports.merchantSaveApiSettings = exports.merchantProductsFeed = exports.merchantProductsApi = exports.cjTestConnection = void 0;
 const functions = __importStar(require("firebase-functions"));
 const admin = __importStar(require("firebase-admin"));
 const google_auth_library_1 = require("google-auth-library");
@@ -44,7 +44,45 @@ const paypal = __importStar(require("./paypalClient"));
 const tamara = __importStar(require("./tamaraClient"));
 const amazonScraper_1 = require("./amazonScraper");
 const emailService_1 = require("./emailService");
+const resendService_1 = require("./resendService");
+const storePaths_1 = require("./storePaths");
+const paymentGatewayApi_1 = require("./paymentGatewayApi");
 admin.initializeApp();
+// ==================== Multi-tenant helpers (بوابات الدفع) ====================
+// دوال الدفع الجديدة تعمل على stores/{storeId}/* مثل الكود المنشور فعلاً،
+// بينما الدوال القديمة في هذا الملف ما زالت على المسارات العليا. لهذا
+// التحقق هنا خاص بالمتجر (stores/{storeId}/users/{uid}) ولا يمسّ verifyAdmin.
+/** يستخرج storeId من حمولة النداء ويتحقق من وجود المتجر وتفعيله. */
+async function requireStoreId(data) {
+    var _a;
+    const raw = data === null || data === void 0 ? void 0 : data.storeId;
+    const storeId = typeof raw === "string" ? raw.trim() : "";
+    if (!storeId || !storePaths_1.STORE_ID_PATTERN.test(storeId)) {
+        throw new functions.https.HttpsError("invalid-argument", "معرف المتجر (storeId) مطلوب");
+    }
+    const snap = await (0, storePaths_1.storeRef)(storeId).get();
+    if (!snap.exists || ((_a = snap.data()) === null || _a === void 0 ? void 0 : _a.active) === false) {
+        throw new functions.https.HttpsError("not-found", "المتجر غير موجود أو غير مفعّل");
+    }
+    return storeId;
+}
+/** نسخة لنقاط HTTP العامة: تقرأ storeId من الـ query وتتحقق من شكله فقط. */
+function parseStoreIdParam(value) {
+    const storeId = typeof value === "string" ? value.trim() : "";
+    return storeId && storePaths_1.STORE_ID_PATTERN.test(storeId) ? storeId : null;
+}
+/** يتحقق من المتجر ثم من كون المستدعي أدمن *في هذا المتجر*. */
+async function requireStoreAdmin(data, context) {
+    var _a;
+    const storeId = await requireStoreId(data);
+    if (!context.auth)
+        throw new functions.https.HttpsError("unauthenticated", "يجب تسجيل الدخول");
+    const userDoc = await (0, storePaths_1.storeDoc)(storeId, "users", context.auth.uid).get();
+    if (((_a = userDoc.data()) === null || _a === void 0 ? void 0 : _a.role) !== "admin") {
+        throw new functions.https.HttpsError("permission-denied", "صلاحية الأدمن مطلوبة");
+    }
+    return storeId;
+}
 // التحقق من أن المستخدم أدمن
 async function verifyAdmin(auth) {
     if (!auth)
@@ -771,7 +809,7 @@ exports.cjGetBalance = functions.https.onCall(async (_data, context) => {
 exports.onOrderCreated = functions.firestore
     .document("orders/{orderId}")
     .onCreate(async (snap, context) => {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const order = snap.data();
     const orderId = context.params.orderId;
     // ===== 0. تخفيض المخزون داخل معاملة (بدلاً من العميل) =====
@@ -829,6 +867,38 @@ exports.onOrderCreated = functions.firestore
     }
     catch (emailError) {
         console.error(`Error sending confirmation email for ${orderId}:`, emailError);
+    }
+    // ===== 1.b تنبيه صاحب المتجر عبر Resend لطلبات إمكان (بانتظار الدفع) =====
+    // هذا المشغّل قديم ولا يحمل storeId في مساره، فالمتجر من STORE_ID.
+    if (order.paymentMethod === "emkan") {
+        try {
+            const ownerResult = await (0, resendService_1.sendOwnerEmkanNotification)(process.env.STORE_ID || "almakhzen", {
+                id: orderId,
+                customer: order.customer || "عميل",
+                email: order.email || "",
+                phone: order.phone || "",
+                items: order.items || [],
+                total: order.total || 0,
+                subtotal: order.subtotal,
+                shippingCost: order.shippingCost,
+                paymentMethod: order.paymentMethod,
+                shippingAddress: order.shippingAddress || "",
+                createdAt: ((_d = (_c = order.createdAt) === null || _c === void 0 ? void 0 : _c.toDate) === null || _d === void 0 ? void 0 : _d.call(_c)) || new Date(),
+            });
+            if (ownerResult.success) {
+                console.log(`Emkan owner notification sent for order ${orderId}`);
+                await snap.ref.update({
+                    ownerNotified: true,
+                    ownerNotifiedAt: admin.firestore.FieldValue.serverTimestamp(),
+                });
+            }
+            else if (!ownerResult.skipped) {
+                console.error(`Failed to send Emkan owner notification for ${orderId}:`, ownerResult.error);
+            }
+        }
+        catch (ownerError) {
+            console.error(`Error sending Emkan owner notification for ${orderId}:`, ownerError);
+        }
     }
     // ===== 2. التحقق من إعدادات CJ وإرسال الطلب تلقائياً =====
     const settingsDoc = await admin
@@ -1972,4 +2042,25 @@ exports.scrapeProductFromUrl = functions
         throw new functions.https.HttpsError("internal", msg);
     }
 });
+// ==================== بوابات الدفع (MIS Pay) ====================
+// مجموعة واحدة من الدوال لكل البوابات، تختار المحوّل من خريطة مغلقة على
+// الخادم. تعمل على stores/{storeId}/* في قاعدة FIRESTORE_DATABASE_ID.
+// تحذير: لا تنشر هذا المجلد كاملاً — راجع SHARED-DB.md.
+const paymentGatewayFns = (0, paymentGatewayApi_1.buildPaymentGatewayFunctions)({
+    requireStoreId,
+    requireStoreAdmin,
+    parseStoreIdParam,
+});
+exports.paymentGatewaySaveSettings = paymentGatewayFns.paymentGatewaySaveSettings;
+exports.paymentGatewayTestConnection = paymentGatewayFns.paymentGatewayTestConnection;
+exports.paymentGatewayGetStatus = paymentGatewayFns.paymentGatewayGetStatus;
+exports.paymentGatewaySetEnabled = paymentGatewayFns.paymentGatewaySetEnabled;
+exports.paymentGatewayCreateCheckout = paymentGatewayFns.paymentGatewayCreateCheckout;
+exports.paymentGatewayResolveReturn = paymentGatewayFns.paymentGatewayResolveReturn;
+exports.mispayReturn = paymentGatewayFns.mispayReturn;
+exports.mispayWebhook = paymentGatewayFns.mispayWebhook;
+exports.paymentReconcileSweep = paymentGatewayFns.paymentReconcileSweep;
+// صفحة الدفع الوهمية: لا تفعل شيئاً خارج المحاكي، لأن البوابة الوهمية
+// نفسها غير مسجّلة في الإنتاج.
+exports.mockPayPage = paymentGatewayFns.mockPayPage;
 //# sourceMappingURL=index.js.map

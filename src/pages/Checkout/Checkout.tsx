@@ -13,6 +13,14 @@ import Footer from "../../components/Footer/Footer";
 import PayPalCardForm from "../../components/PayPalCardForm/PayPalCardForm";
 import { useToast } from "../../components/Toast/Toast";
 import { PICKUP_LOCATION, OFFLINE_PAYMENT_METHODS } from "../../config/pickup";
+import PaymentMethodMedia from "../../components/PaymentMethodMedia/PaymentMethodMedia";
+import {
+  PAYMENT_GATEWAYS,
+  isGatewayId,
+  paymentMethodDescription,
+} from "../../constants/paymentGateways";
+import type { PublicGatewayStatusMap } from "../../constants/paymentGateways";
+import { createGatewayCheckout } from "../../services/paymentGateways";
 import "./Checkout.css";
 
 interface PaymentMethod {
@@ -59,10 +67,14 @@ const Checkout: React.FC = () => {
     { id: "card", name: "بطاقة ائتمان", enabled: true },
     { id: "tamara", name: "تمارا - قسّمها على 3", enabled: true },
     { id: "tabby", name: "تابي - قسّمها على 4", enabled: true },
+    { id: "emkan", name: "إمكان - قسّمها على 5", enabled: true },
   ];
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(
     DEFAULT_PAYMENT_METHODS
   );
+  // حالة البوابات العامة الخالية من الأسرار (settings/store.paymentGateways).
+  // تُقرأ طازجة في كل زيارة: بوابة فُصل اتصالها يجب أن تختفي فوراً.
+  const [gatewayStatus, setGatewayStatus] = useState<PublicGatewayStatusMap>({});
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -86,9 +98,17 @@ const Checkout: React.FC = () => {
           const online = (settings.payment?.methods || []).filter(
             (m: PaymentMethod) => !OFFLINE_PAYMENT_METHODS.includes(m.id),
           );
+          // إمكان أُضيفت بعد حفظ قوائم المتاجر القديمة، فتُلحق إن غابت.
+          if (online.length > 0 && !online.some((m: PaymentMethod) => m.id === "emkan")) {
+            online.push({ id: "emkan", name: "إمكان - قسّمها على 5", enabled: true });
+          }
           if (online.length > 0) {
             setPaymentMethods(online);
           }
+          setGatewayStatus(
+            (settings as { paymentGateways?: PublicGatewayStatusMap })
+              .paymentGateways || {},
+          );
         }
       } catch (error) {
         console.error("Error fetching settings:", error);
@@ -108,13 +128,31 @@ const Checkout: React.FC = () => {
     }
   }, [user]);
 
-  // ضمان أن طريقة الدفع المختارة متاحة ومفعّلة
+  // البوابات (MIS Pay) تظهر فقط إن كانت مسجّلة ∧ متصلة بعد اختبار حقيقي على
+  // الخادم ∧ غير معطّلة ∧ الإجمالي ≥ الحد الأدنى للمزوّد.
+  const cartTotal = getCartTotal();
+  const gatewayMethods: PaymentMethod[] = PAYMENT_GATEWAYS.filter((g) => {
+    const status = gatewayStatus[g.id];
+    return (
+      !!status?.connected &&
+      status.enabled !== false &&
+      cartTotal >= (status.minAmountSAR ?? g.minAmountSAR ?? 0)
+    );
+  }).map((g) => ({ id: g.id, name: g.name, enabled: true }));
+  const availableMethods: PaymentMethod[] = [
+    ...paymentMethods.filter((m) => m.enabled),
+    ...gatewayMethods,
+  ];
+  const availableKey = availableMethods.map((m) => m.id).join(",");
+
+  // ضمان أن طريقة الدفع المختارة متاحة؛ وإن اختفت (بوابة فُصلت أو نزل
+  // الإجمالي تحت الحد الأدنى) نرجع لأول طريقة متاحة.
   useEffect(() => {
-    const enabled = paymentMethods.filter((m) => m.enabled);
-    if (enabled.length > 0 && !enabled.some((m) => m.id === formData.paymentMethod)) {
-      setFormData((prev) => ({ ...prev, paymentMethod: enabled[0].id }));
+    const ids = availableKey ? availableKey.split(",") : [];
+    if (ids.length > 0 && !ids.includes(formData.paymentMethod)) {
+      setFormData((prev) => ({ ...prev, paymentMethod: ids[0] }));
     }
-  }, [paymentMethods, formData.paymentMethod]);
+  }, [availableKey, formData.paymentMethod]);
 
   // التعامل مع العودة من Tamara
   useEffect(() => {
@@ -601,6 +639,45 @@ const Checkout: React.FC = () => {
         return;
       }
 
+      // بوابة دفع (MIS Pay): لا يُكتب أي طلب هنا. الخادم يحفظ مسوّدة في
+      // pending_payments وينشئ الطلب بعد تأكيد الدفع من المزوّد فقط —
+      // فلا رسالة تأكيد ولا خصم مخزون لسلّة قد لا تُدفع.
+      if (isGatewayId(formData.paymentMethod)) {
+        const { redirectUrl, orderRef } = await createGatewayCheckout({
+          gateway: formData.paymentMethod,
+          // للتحقق فقط: الخادم يعيد حساب الأسعار من مستندات المنتجات
+          items: cart.map((item) => ({
+            productId: item.product.id,
+            quantity: item.quantity,
+          })),
+          total,
+          customer: formData.fullName,
+          email: user.email,
+          phone: formData.phone,
+          fulfillment: "pickup",
+          shippingAddress: PICKUP_ADDRESS_LINE,
+          address: {
+            city: PICKUP_LOCATION.city,
+            district: PICKUP_LOCATION.district,
+            street: PICKUP_LOCATION.street,
+            building: PICKUP_LOCATION.building,
+            nationalAddress: "",
+          },
+          notes: formData.notes,
+        });
+
+        // السلّة تبقى: من يُلغي عند المزوّد يعود ويجدها. صفحة العودة تُفرغها
+        // بعد تأكيد الدفع.
+        sessionStorage.setItem(
+          "pendingGatewayPayment",
+          JSON.stringify({ gateway: formData.paymentMethod, orderRef }),
+        );
+        window.location.assign(redirectUrl);
+        return;
+      }
+
+      const isEmkan = formData.paymentMethod === "emkan";
+
       const orderData = {
         userId: user.id,
         customer: formData.fullName,
@@ -618,6 +695,8 @@ const Checkout: React.FC = () => {
         shippingCost: shipping,
         status: "pending" as const,
         paymentMethod: formData.paymentMethod,
+        // إمكان: الطلب يُنشأ الآن والدفع لاحقاً عبر رابط يرسله المتجر.
+        ...(isEmkan ? { paymentStatus: "pending" as const } : {}),
         fulfillment: "pickup" as const,
         shippingAddress: PICKUP_ADDRESS_LINE,
 
@@ -636,7 +715,16 @@ const Checkout: React.FC = () => {
       navigate(`/order-confirmation/${newOrderId}`, { replace: true });
     } catch (error) {
       console.error("Error creating order:", error);
-      showToast("حدث خطأ أثناء إنشاء الطلب. يرجى المحاولة مرة أخرى.", "error");
+      // رفض البوابة (مثل الحد الأدنى أو بيانات ناقصة) يصل failed-precondition
+      // برسالة عربية مقروءة من الخادم؛ غيره رسالة عامة.
+      const code = (error as { code?: string })?.code;
+      const message = (error as { message?: string })?.message;
+      showToast(
+        code === "functions/failed-precondition" && message
+          ? message
+          : "حدث خطأ أثناء إنشاء الطلب. يرجى المحاولة مرة أخرى.",
+        "error",
+      );
     } finally {
       setLoading(false);
     }
@@ -892,8 +980,7 @@ const Checkout: React.FC = () => {
                     </div>
                     <div className="form-body">
                       <div className="payment-options">
-                        {paymentMethods
-                          .filter((m) => m.enabled)
+                        {availableMethods
                           .map((method) => (
                             <label key={method.id} className="payment-option">
                               <input
@@ -909,8 +996,11 @@ const Checkout: React.FC = () => {
                                 }
                               />
                               <div className="option-content">
+                                {(method.id === "emkan" || isGatewayId(method.id)) && (
+                                  <PaymentMethodMedia methodId={method.id} />
+                                )}
                                 {method.id === "tamara" && (
-                                  <img 
+                                  <img
                                     src="https://cdn.tamara.co/assets/svg/tamara-logo-badge-ar.svg" 
                                     alt="Tamara" 
                                     className="tamara-badge"
@@ -937,11 +1027,40 @@ const Checkout: React.FC = () => {
                                   {method.id === "tabby" && (
                                     <span>اشترِ الآن وادفع لاحقاً على 4 دفعات بدون فوائد</span>
                                   )}
+                                  {(method.id === "emkan" || isGatewayId(method.id)) && (
+                                    <span>{paymentMethodDescription(method.id)}</span>
+                                  )}
                                 </div>
                               </div>
                             </label>
                           ))}
                       </div>
+
+                      {formData.paymentMethod === "emkan" && (
+                        <div className="emkan-details">
+                          <div className="emkan-info">
+                            <div className="emkan-installments">
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <div className="installment" key={n}>
+                                  <span className="label">الدفعة {n}</span>
+                                  <span className="amount">{formatPrice(total / 5)}</span>
+                                </div>
+                              ))}
+                            </div>
+                            <p className="emkan-note">
+                              بعد تأكيد الطلب يتواصل معك المتجر عبر واتساب برابط الدفع من إمكان.
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {isGatewayId(formData.paymentMethod) && (
+                        <p className="gateway-note">
+                          ستنتقل إلى صفحة الدفع الآمنة لدى{" "}
+                          {availableMethods.find((m) => m.id === formData.paymentMethod)?.name}
+                          {" "}لإكمال الدفع، ثم تعود إلى المتجر تلقائياً.
+                        </p>
+                      )}
 
                       {formData.paymentMethod === "bank" && (
                         <div className="bank-details">
@@ -1091,6 +1210,10 @@ const Checkout: React.FC = () => {
                           <>
                           جاري إرسال الطلب...
                         </>
+                      ) : formData.paymentMethod === "emkan" ? (
+                        `تأكيد الطلب (قيد الانتظار) - ${formatPrice(total)}`
+                      ) : isGatewayId(formData.paymentMethod) ? (
+                        `المتابعة إلى الدفع - ${formatPrice(total)}`
                       ) : (
                         `تأكيد الطلب - ${formatPrice(total)}`
                       )}

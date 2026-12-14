@@ -209,6 +209,14 @@ export interface FirestoreOrder {
   status: "pending" | "processing" | "shipped" | "delivered" | "cancelled";
   paymentMethod: string;
   paymentStatus?: "pending" | "paid";
+  // بوابات الدفع (MIS Pay): يكتبها الخادم عند المصالحة بعد تأكيد الدفع.
+  gateway?: string;
+  gatewayRef?: string;
+  gatewayProviderRef?: string;
+  gatewayStatusCode?: string;
+  stockShortfall?: boolean;
+  // إمكان: تنبيه صاحب المتجر بالبريد أُرسل.
+  ownerNotified?: boolean;
   paypalOrderId?: string;
   paypalCaptureId?: string;
   paidAt?: Date;

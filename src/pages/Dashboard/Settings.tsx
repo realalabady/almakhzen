@@ -26,6 +26,8 @@ import {
 } from "../../services/firestore";
 import { saveTamaraSettings, testTamaraConnection } from "../../services/tamara";
 import { saveTabbySettings, testTabbyConnection } from "../../services/tabby";
+import GatewaySettingsCard from "../../components/GatewaySettingsCard/GatewaySettingsCard";
+import { PAYMENT_GATEWAYS } from "../../constants/paymentGateways";
 import {
   updatePassword,
   EmailAuthProvider,
@@ -103,6 +105,7 @@ const Settings: React.FC = () => {
     { id: "card", name: "بطاقة ائتمان (PayPal)", enabled: true },
     { id: "tamara", name: "تمارا - قسّمها على 3", enabled: true },
     { id: "tabby", name: "تابي - قسّمها على 4", enabled: true },
+    { id: "emkan", name: "إمكان - قسّمها على 5", enabled: true },
   ]);
 
   const [tamaraSettings, setTamaraSettings] = useState({
@@ -148,7 +151,15 @@ const Settings: React.FC = () => {
           if (settings.notifications)
             setNotificationSettings(settings.notifications);
           if (settings.payment?.methods)
-            setPaymentMethods(settings.payment.methods);
+            setPaymentMethods(
+              // إمكان أُضيفت لاحقاً: تُلحق بالقوائم المحفوظة القديمة كي تظهر هنا.
+              settings.payment.methods.some((m: { id: string }) => m.id === "emkan")
+                ? settings.payment.methods
+                : [
+                    ...settings.payment.methods,
+                    { id: "emkan", name: "إمكان - قسّمها على 5", enabled: true },
+                  ],
+            );
           if (settings.business)
             setBusinessSettings({
               ...DEFAULT_BUSINESS_INFO,
@@ -1323,6 +1334,8 @@ const Settings: React.FC = () => {
                           {method.id === "bank" && "تحويل مباشر للحساب البنكي"}
                           {method.id === "card" && "Visa, Mastercard, Mada"}
                           {method.id === "tamara" && "اشترِ الآن وادفع لاحقاً"}
+                          {method.id === "emkan" &&
+                            "طلب الآن والدفع لاحقاً — ترسل رابط إمكان للعميل عبر واتساب"}
                         </span>
                       </div>
                       <label className="toggle">
@@ -1452,6 +1465,12 @@ const Settings: React.FC = () => {
                     <p className="success-text">✓ متصل بتابي</p>
                   )}
                 </div>
+
+                {/* بوابات السجل (MIS Pay): حفظ ← اختبار اتصال حقيقي على الخادم ← تفعيل.
+                    لا تظهر للعميل إلا بعد نجاح الاختبار. */}
+                {PAYMENT_GATEWAYS.map((gateway) => (
+                  <GatewaySettingsCard key={gateway.id} gateway={gateway} />
+                ))}
               </div>
             </div>
           )}

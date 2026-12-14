@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { auth } from '../../config/firebase';
 import { useStore } from '../../store/useStore';
@@ -15,6 +15,14 @@ const Login: React.FC = () => {
   
   const { setUser, storeInfo } = useStore();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // وجهة بعد الدخول (مثل صفحة العودة من بوابة الدفع). مسار داخلي فقط:
+  // "//host" أو رابط كامل يُرفض حتى لا يصبح الدخول قناة تحويل مفتوحة.
+  const rawRedirect = searchParams.get('redirect') || '';
+  const redirectTo =
+    rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') && !rawRedirect.startsWith('/\\')
+      ? rawRedirect
+      : '';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,9 +53,9 @@ const Login: React.FC = () => {
       
       // توجيه حسب الدور
       if (userData.role === 'admin') {
-        navigate('/dashboard');
+        navigate(redirectTo || '/dashboard');
       } else {
-        navigate('/');
+        navigate(redirectTo || '/');
       }
     } catch (err: unknown) {
       const firebaseError = err as { code?: string };
@@ -94,9 +102,9 @@ const Login: React.FC = () => {
       setUser(userData);
       
       if (userData.role === 'admin') {
-        navigate('/dashboard');
+        navigate(redirectTo || '/dashboard');
       } else {
-        navigate('/');
+        navigate(redirectTo || '/');
       }
     } catch (err: unknown) {
       const firebaseError = err as { code?: string };
