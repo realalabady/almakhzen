@@ -436,7 +436,16 @@ export function buildPaymentGatewayFunctions(deps: GatewayApiDeps) {
       // GatewayConfigError خارج الدالة، فيغلّفه Firebase كـ INTERNAL بلا
       // نصّ — أسوأ شكل ممكن لخطأ يُصلحه الأدمن بحقل واحد في اللوحة.
       const storefrontUrl = resolveStorefrontUrlOrFail(ctx);
-      const returnBase = `${storefrontUrl}/payment/return/${adapter.id}?ref=${encodeURIComponent(orderRef)}`;
+      const storefrontReturn = `${storefrontUrl}/payment/return/${adapter.id}?ref=${encodeURIComponent(orderRef)}`;
+      // neoleap (Tranportal) يُرسل POST بحقل trandata المشفّر إلى رابط العودة،
+      // وصفحة المتجر (SPA) لا تستقبل POST. فيمرّ عبر دالة العودة على الخادم،
+      // التي تفكّ trandata وتصالح ثم تحوّل العميل إلى صفحة المتجر.
+      // اسم الدالة من البيئة لأن هذا المتجر ينشرها باسم بادئة (almakhzen*).
+      const returnBase =
+        adapter.id === "neoleap" && ctx.functionsBaseUrl
+          ? `${ctx.functionsBaseUrl}/${process.env.NEOLEAP_RETURN_FUNCTION || "neoleapReturn"}` +
+            `?store=${encodeURIComponent(storeId)}&ref=${encodeURIComponent(orderRef)}`
+          : storefrontReturn;
 
       // يُكتب قبل النداء: إن نجح إنشاء الدفع عند المزوّد ثم انقطع الاتصال
       // قبل وصول الردّ، يبقى للمسح الدوري سجلّ يصالحه.
@@ -679,6 +688,95 @@ export function buildPaymentGatewayFunctions(deps: GatewayApiDeps) {
     }
   });
 
+  // ==================== webhook الخاص بـ Madfu ====================
+  //
+  // الحمولة: { orderId, status, orderStatus, invoceCode (بهذا الإملاء في
+  // وثائقهم), merchantReference }. غير موقّعة أيضاً، فنعتمد على الاستعلام.
+  // merchantReference هو orderRef الذي أرسلناه.
+  const madfuWebhook = functions.https.onRequest(async (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const orderRef =
+      asString(body.merchantReference) || asString(body.MerchantReference);
+
+    if (!orderRef) {
+      console.warn("[madfu] webhook بلا merchantReference");
+      res.status(200).send("ok");
+      return;
+    }
+
+    try {
+      const snap = await pendingPaymentRef(orderRef).get();
+      if (!snap.exists || snap.data()?.gateway !== "madfu") {
+        console.warn(`[madfu] webhook بمرجع غير معروف: ${orderRef}`);
+        res.status(200).send("ok");
+        return;
+      }
+      await reconcileGatewayPayment(String(snap.data()?.storeId || ""), orderRef);
+      res.status(200).send("ok");
+    } catch (error) {
+      console.error("[madfu] فشل webhook:", describeGatewayError(error));
+      res.status(200).send("ok");
+    }
+  });
+
+  // ==================== عودة المتصفّح من neoleap ====================
+  //
+  // البوابة تُرسل POST إلى responseURL بحقل trandata مشفّر، وتتوقّع في
+  // بعض الإصدارات أن يردّ التاجر بجسم  REDIRECT=<url>  بدل تحويل 302.
+  // ندعم الشكلين: نكتب REDIRECT= لطلبات POST، ونحوّل 302 لطلبات GET.
+  const neoleapReturn = functions.https.onRequest(async (req, res) => {
+    const storeId = parseStoreIdParam(req.query.store);
+    const source = (req.method === "POST" ? req.body : req.query) || {};
+    const trandata = asString((source as Record<string, unknown>).trandata);
+
+    if (!storeId) {
+      res.status(400).send("missing store");
+      return;
+    }
+
+    let target = "/";
+    try {
+      const adapter = requireAdapter("neoleap");
+      const { creds, environment } = await loadGatewayCredentials(
+        storeId,
+        adapter,
+      );
+      const ctx = await buildGatewayContext(storeId, environment);
+      // المرجع الذي أرسلناه في رابط العودة: يكفي حين يعود العميل بلا trandata
+      // (إلغاء/خطأ)، فتجد صفحة المتجر عمليتها.
+      const queryRef = asString(req.query.ref);
+      target = `${ctx.baseUrl}/payment/return/neoleap${
+        queryRef ? `?ref=${encodeURIComponent(queryRef)}` : ""
+      }`;
+
+      if (trandata) {
+        const { decodeNeoleapReturn } = await import("./neoleapClient");
+        const payload = decodeNeoleapReturn(trandata, creds);
+        const orderRef =
+          asString(payload.trackId) ||
+          asString(payload.trackid) ||
+          asString(payload.udf1);
+
+        if (orderRef) {
+          const snap = await pendingPaymentRef(orderRef).get();
+          if (snap.exists && snap.data()?.storeId === storeId) {
+            await reconcileGatewayPayment(storeId, orderRef);
+          }
+          target = `${ctx.baseUrl}/payment/return/neoleap?ref=${encodeURIComponent(orderRef)}`;
+        }
+      }
+    } catch (error) {
+      console.error("[neoleap] فشل معالجة العودة:", describeGatewayError(error));
+    }
+
+    if (req.method === "POST") {
+      // صيغة Tranportal: الجسم نفسه يحمل الوجهة.
+      res.status(200).send(`REDIRECT=${target}`);
+      return;
+    }
+    res.redirect(302, target);
+  });
+
   // ==================== المسح الدوري ====================
   //
   // هذا هو الضمان، وليس الـ webhook: MIS Pay تُرسل مرة واحدة بلا إعادة
@@ -777,6 +875,8 @@ export function buildPaymentGatewayFunctions(deps: GatewayApiDeps) {
     paymentGatewayResolveReturn,
     mispayReturn,
     mispayWebhook,
+    madfuWebhook,
+    neoleapReturn,
     paymentReconcileSweep,
   };
 }

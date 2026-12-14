@@ -21,7 +21,9 @@ import type { LucideIcon } from "lucide-react";
 /** البوابات المدعومة. المعرّف هو اسم مستند الإعدادات الخاص بها أيضاً. */
 export type GatewayId =
   | "mockpay"
-  | "mispay";
+  | "mispay"
+  | "madfu"
+  | "neoleap";
 
 
 export type GatewayEnvironment = "sandbox" | "production";
@@ -116,6 +118,117 @@ export const PAYMENT_GATEWAYS: readonly GatewayDescriptor[] = [
         required: true,
         secret: true,
         help: "يُستخدم أيضاً لفكّ تشفير الرمز وحمولة العودة. لا تشاركه.",
+      },
+      ENVIRONMENT_FIELD,
+    ],
+  },
+  {
+    id: "madfu",
+    name: "مدفوع (Madfu)",
+    description: "اشترِ الآن وادفع لاحقاً على أقساط",
+    logo: "/payments/madfu.svg",
+    logoAlt: "Madfu مدفوع",
+    fallbackIcon: Wallet,
+    flow: "redirect",
+    credentialFields: [
+      {
+        key: "apiKey",
+        label: "مفتاح الـ API (apikey)",
+        kind: "password",
+        required: true,
+        secret: true,
+      },
+      {
+        key: "appCode",
+        label: "رمز التطبيق (appcode)",
+        kind: "text",
+        required: true,
+        secret: false,
+      },
+      {
+        key: "basicToken",
+        label: "رمز Basic للمصادقة",
+        placeholder: "القيمة التي تلي كلمة Basic",
+        kind: "password",
+        required: true,
+        secret: true,
+        help: "أدخل القيمة فقط، بدون كلمة Basic في أولها.",
+      },
+      {
+        key: "userName",
+        label: "بريد التاجر",
+        kind: "text",
+        required: true,
+        secret: false,
+        help: "نفس بريد الدخول إلى لوحة تاجر مدفوع.",
+      },
+      {
+        key: "password",
+        label: "كلمة مرور التاجر",
+        kind: "password",
+        required: true,
+        secret: true,
+      },
+      {
+        key: "platformTypeId",
+        label: "نوع المنصّة (platformTypeId)",
+        placeholder: "5",
+        kind: "text",
+        required: false,
+        secret: false,
+        help: "اتركه فارغاً ليُستخدم ٥ وهو المعتاد للويب.",
+      },
+      ENVIRONMENT_FIELD,
+    ],
+  },
+  {
+    id: "neoleap",
+    name: "neoleap",
+    description: "ادفع ببطاقة مدى أو فيزا أو ماستركارد",
+    logo: "/payments/neoleap.svg",
+    logoAlt: "neoleap",
+    fallbackIcon: CreditCard,
+    flow: "redirect",
+    credentialFields: [
+      {
+        key: "tranportalId",
+        label: "معرّف Tranportal",
+        kind: "text",
+        required: true,
+        secret: false,
+        help: "من حزمة التاجر التي يسلّمها البنك.",
+      },
+      {
+        key: "tranportalPassword",
+        label: "كلمة مرور Tranportal",
+        kind: "password",
+        required: true,
+        secret: true,
+      },
+      {
+        key: "resourceKey",
+        label: "مفتاح التشفير (Resource Key)",
+        kind: "password",
+        required: true,
+        secret: true,
+        help: "٣٢ حرفاً بالضبط — هذا طول مفتاح AES-256.",
+      },
+      {
+        key: "iv",
+        label: "قيمة IV (اختياري)",
+        kind: "password",
+        required: false,
+        secret: true,
+        help: "١٦ حرفاً. اتركه فارغاً إن لم يسلّمك البنك قيمة خاصة.",
+      },
+      {
+        key: "gatewayHost",
+        label: "مضيف البوابة (اختياري)",
+        placeholder: "https://digitalpayments.neoleap.com.sa",
+        kind: "text",
+        required: false,
+        secret: false,
+        help: "املأه فقط إذا خصّص لك البنك مضيفاً مختلفاً.",
       },
       ENVIRONMENT_FIELD,
     ],

@@ -61,7 +61,8 @@ shared functions. Deploy with:
     npx firebase deploy --only functions:almakhzen --project estore-8f76b
 
 It carries MIS Pay (`almakhzenPaymentGateway*`, `almakhzenMispayWebhook`, `almakhzenPaymentReconcileSweep`)
-and a v2 `almakhzenOnOrderCreated` trigger on `estore2` (stock decrement + Emkan owner email).
+plus Madfu (`almakhzenMadfuWebhook`) and neoleap (`almakhzenNeoleapReturn`, set as the Tranportal
+response URL automatically via `NEOLEAP_RETURN_FUNCTION`), and a v2 `almakhzenOnOrderCreated` trigger on `estore2` (stock decrement + Emkan owner email).
 `index.ts` stays undeployed. MIS Pay webhook URL:
 `https://us-central1-estore-8f76b.cloudfunctions.net/almakhzenMispayWebhook`.
 

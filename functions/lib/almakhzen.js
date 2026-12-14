@@ -46,7 +46,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.almakhzenOnOrderCreated = exports.almakhzenPaymentReconcileSweep = exports.almakhzenMispayWebhook = exports.almakhzenMispayReturn = exports.almakhzenPaymentGatewayResolveReturn = exports.almakhzenPaymentGatewayCreateCheckout = exports.almakhzenPaymentGatewaySetEnabled = exports.almakhzenPaymentGatewayGetStatus = exports.almakhzenPaymentGatewayTestConnection = exports.almakhzenPaymentGatewaySaveSettings = void 0;
+exports.almakhzenOnOrderCreated = exports.almakhzenNeoleapReturn = exports.almakhzenMadfuWebhook = exports.almakhzenPaymentReconcileSweep = exports.almakhzenMispayWebhook = exports.almakhzenMispayReturn = exports.almakhzenPaymentGatewayResolveReturn = exports.almakhzenPaymentGatewayCreateCheckout = exports.almakhzenPaymentGatewaySetEnabled = exports.almakhzenPaymentGatewayGetStatus = exports.almakhzenPaymentGatewayTestConnection = exports.almakhzenPaymentGatewaySaveSettings = void 0;
 const functions = __importStar(require("firebase-functions"));
 const admin = __importStar(require("firebase-admin"));
 const firestore_1 = require("firebase-admin/firestore");
@@ -87,7 +87,7 @@ async function requireStoreAdmin(data, context) {
     }
     return storeId;
 }
-// ==================== بوابات الدفع (MIS Pay) ====================
+// ==================== بوابات الدفع (MIS Pay / Madfu / neoleap) ====================
 const fns = (0, paymentGatewayApi_1.buildPaymentGatewayFunctions)({
     requireStoreId,
     requireStoreAdmin,
@@ -102,6 +102,8 @@ exports.almakhzenPaymentGatewayResolveReturn = fns.paymentGatewayResolveReturn;
 exports.almakhzenMispayReturn = fns.mispayReturn;
 exports.almakhzenMispayWebhook = fns.mispayWebhook;
 exports.almakhzenPaymentReconcileSweep = fns.paymentReconcileSweep;
+exports.almakhzenMadfuWebhook = fns.madfuWebhook;
+exports.almakhzenNeoleapReturn = fns.neoleapReturn;
 // ==================== مشغّل الطلب الجديد (estore2) ====================
 //
 // مشغّلات v1 لا ترى إلا (default)، فطلبات هذا المتجر لم تكن تُطلق أي شيء.

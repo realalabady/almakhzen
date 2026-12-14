@@ -13,10 +13,14 @@ import * as functions from "firebase-functions";
 
 import type { GatewayAdapter } from "./gatewayTypes";
 import { misPayAdapter } from "./mispayClient";
+import { madfuAdapter } from "./madfuClient";
+import { neoleapAdapter } from "./neoleapClient";
 import { isEmulator, mockAdapter } from "./mockGateway";
 
 export const GATEWAY_ADAPTERS: Record<string, GatewayAdapter> = {
   [misPayAdapter.id]: misPayAdapter,
+  [madfuAdapter.id]: madfuAdapter,
+  [neoleapAdapter.id]: neoleapAdapter,
 };
 
 // بوابة وهمية للاختبار المحلي الكامل. الحارس هو FUNCTIONS_EMULATOR، وهو
@@ -28,6 +32,8 @@ if (isEmulator()) {
 /** الحقول السرّية لكل بوابة: لا تُرجَع للوحة التحكم إلا مُقنّعة. */
 export const GATEWAY_SECRET_FIELDS: Record<string, readonly string[]> = {
   mispay: ["appSecret"],
+  madfu: ["basicToken", "password"],
+  neoleap: ["tranportalPassword", "resourceKey", "iv"],
 };
 
 /** يُرجع المحوّل أو يرفع خطأ نداء واضحاً. */
