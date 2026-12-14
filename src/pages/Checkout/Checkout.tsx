@@ -12,20 +12,26 @@ import Header from "../../components/Header/Header";
 import Footer from "../../components/Footer/Footer";
 import PayPalCardForm from "../../components/PayPalCardForm/PayPalCardForm";
 import { useToast } from "../../components/Toast/Toast";
+import { PICKUP_LOCATION, OFFLINE_PAYMENT_METHODS } from "../../config/pickup";
 import "./Checkout.css";
-
-interface ShippingSettings {
-  freeShippingThreshold: number;
-  defaultShippingCost: number;
-  enableFreeShipping: boolean;
-  estimatedDays: string;
-}
 
 interface PaymentMethod {
   id: string;
   name: string;
   enabled: boolean;
 }
+
+// كل الطلبات استلام من المتجر — لا توصيل.
+const PICKUP_ADDRESS_LINE = `استلام من المتجر: ${PICKUP_LOCATION.addressAr}`;
+const pickupAddress = (fullName: string, phone: string) => ({
+  fullName,
+  phone,
+  city: PICKUP_LOCATION.city,
+  district: PICKUP_LOCATION.district,
+  street: PICKUP_LOCATION.street,
+  building: PICKUP_LOCATION.building,
+  nationalAddress: "",
+});
 
 // إنشاء معرف طلب فريد باستخدام crypto.randomUUID
 const generateOrderId = (): string => {
@@ -48,14 +54,7 @@ const Checkout: React.FC = () => {
   const [paidWithTamara, setPaidWithTamara] = useState(false);
   const [tabbyProcessing, setTabbyProcessing] = useState(false);
   const [paidWithTabby, setPaidWithTabby] = useState(false);
-  const [shippingSettings, setShippingSettings] = useState<ShippingSettings>({
-    freeShippingThreshold: 200,
-    defaultShippingCost: 25,
-    enableFreeShipping: true,
-    estimatedDays: "3-5",
-  });
   const DEFAULT_PAYMENT_METHODS: PaymentMethod[] = [
-    { id: "cash", name: "الدفع عند الاستلام", enabled: true },
     { id: "bank", name: "التحويل البنكي", enabled: true },
     { id: "card", name: "بطاقة ائتمان", enabled: true },
     { id: "tamara", name: "تمارا - قسّمها على 3", enabled: true },
@@ -68,13 +67,8 @@ const Checkout: React.FC = () => {
   const [formData, setFormData] = useState({
     fullName: "",
     phone: "",
-    city: "",
-    district: "",
-    street: "",
-    building: "",
-    nationalAddress: "",
     notes: "",
-    paymentMethod: "cash",
+    paymentMethod: "card",
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -87,12 +81,13 @@ const Checkout: React.FC = () => {
       try {
         const settings = await getSettings();
         if (settings) {
-          if (settings.shipping) {
-            setShippingSettings(settings.shipping);
-          }
-          // قراءة طرق الدفع المفعّلة من الإعدادات مع الرجوع للافتراضية
-          if (settings.payment?.methods && settings.payment.methods.length > 0) {
-            setPaymentMethods(settings.payment.methods);
+          // قراءة طرق الدفع المفعّلة من الإعدادات مع الرجوع للافتراضية.
+          // الدفع عند الاستلام مستبعد دائماً: الشراء أونلاين فقط.
+          const online = (settings.payment?.methods || []).filter(
+            (m: PaymentMethod) => !OFFLINE_PAYMENT_METHODS.includes(m.id),
+          );
+          if (online.length > 0) {
+            setPaymentMethods(online);
           }
         }
       } catch (error) {
@@ -109,14 +104,17 @@ const Checkout: React.FC = () => {
         ...prev,
         fullName: user.name || "",
         phone: user.phone || "",
-        city: user.addresses?.[0]?.city || "",
-        district: user.addresses?.[0]?.district || "",
-        street: user.addresses?.[0]?.street || "",
-        building: user.addresses?.[0]?.building || "",
-        nationalAddress: user.addresses?.[0]?.nationalAddress || "",
       }));
     }
   }, [user]);
+
+  // ضمان أن طريقة الدفع المختارة متاحة ومفعّلة
+  useEffect(() => {
+    const enabled = paymentMethods.filter((m) => m.enabled);
+    if (enabled.length > 0 && !enabled.some((m) => m.id === formData.paymentMethod)) {
+      setFormData((prev) => ({ ...prev, paymentMethod: enabled[0].id }));
+    }
+  }, [paymentMethods, formData.paymentMethod]);
 
   // التعامل مع العودة من Tamara
   useEffect(() => {
@@ -281,12 +279,9 @@ const Checkout: React.FC = () => {
   };
 
   const subtotal = getCartTotal();
-  const shipping =
-    shippingSettings.enableFreeShipping &&
-    subtotal >= shippingSettings.freeShippingThreshold
-      ? 0
-      : shippingSettings.defaultShippingCost;
-  const total = subtotal + shipping;
+  // استلام من المتجر فقط — لا رسوم شحن
+  const shipping = 0;
+  const total = subtotal;
 
   const validateStep1 = () => {
     const newErrors: Record<string, string> = {};
@@ -295,9 +290,6 @@ const Checkout: React.FC = () => {
     if (!formData.phone.trim()) newErrors.phone = "رقم الجوال مطلوب";
     else if (!/^05\d{8}$/.test(formData.phone))
       newErrors.phone = "رقم جوال غير صحيح";
-    if (!formData.city.trim()) newErrors.city = "المدينة مطلوبة";
-    if (!formData.district.trim()) newErrors.district = "الحي مطلوب";
-    if (!formData.street.trim()) newErrors.street = "الشارع مطلوب";
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -360,16 +352,9 @@ const Checkout: React.FC = () => {
         paymentMethod: "tamara",
         paymentStatus: "pending" as const,
         orderReference,
-        shippingAddress: `${formData.city}، ${formData.district}، ${formData.street}${formData.building ? `، مبنى ${formData.building}` : ""}${formData.nationalAddress ? `، العنوان الوطني: ${formData.nationalAddress}` : ""}`,
-        address: {
-          fullName: formData.fullName,
-          phone: formData.phone,
-          city: formData.city,
-          district: formData.district,
-          street: formData.street,
-          building: formData.building,
-          nationalAddress: formData.nationalAddress,
-        },
+        fulfillment: "pickup" as const,
+        shippingAddress: PICKUP_ADDRESS_LINE,
+        address: pickupAddress(formData.fullName, formData.phone),
         notes: formData.notes,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -419,8 +404,8 @@ const Checkout: React.FC = () => {
         shippingAddress: {
           first_name: firstName,
           last_name: lastName,
-          line1: `${formData.district}، ${formData.street}`,
-          city: formData.city,
+          line1: `${PICKUP_LOCATION.building} ${PICKUP_LOCATION.street}، ${PICKUP_LOCATION.district}`,
+          city: PICKUP_LOCATION.city,
           phone: formData.phone.startsWith("+966")
             ? formData.phone
             : `+966${formData.phone.replace(/^0/, "")}`,
@@ -495,16 +480,9 @@ const Checkout: React.FC = () => {
         paymentMethod: "tabby",
         paymentStatus: "pending" as const,
         orderReference,
-        shippingAddress: `${formData.city}، ${formData.district}، ${formData.street}${formData.building ? `، مبنى ${formData.building}` : ""}${formData.nationalAddress ? `، العنوان الوطني: ${formData.nationalAddress}` : ""}`,
-        address: {
-          fullName: formData.fullName,
-          phone: formData.phone,
-          city: formData.city,
-          district: formData.district,
-          street: formData.street,
-          building: formData.building,
-          nationalAddress: formData.nationalAddress,
-        },
+        fulfillment: "pickup" as const,
+        shippingAddress: PICKUP_ADDRESS_LINE,
+        address: pickupAddress(formData.fullName, formData.phone),
         notes: formData.notes,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -546,9 +524,9 @@ const Checkout: React.FC = () => {
             : `+966${formData.phone.replace(/^0/, "")}`,
         },
         shipping_address: {
-          city: formData.city,
-          address: `${formData.district}، ${formData.street}`,
-          zip: formData.nationalAddress || "00000",
+          city: PICKUP_LOCATION.city,
+          address: `${PICKUP_LOCATION.building} ${PICKUP_LOCATION.street}، ${PICKUP_LOCATION.district}`,
+          zip: PICKUP_LOCATION.postalCode,
         },
         success_url: `${baseUrl}/checkout?status=AUTHORIZED&order_ref=${orderReference}&order_doc=${firestoreOrderId}`,
         cancel_url: `${baseUrl}/checkout?status=REJECTED&order_ref=${orderReference}&order_doc=${firestoreOrderId}`,
@@ -640,17 +618,10 @@ const Checkout: React.FC = () => {
         shippingCost: shipping,
         status: "pending" as const,
         paymentMethod: formData.paymentMethod,
-        shippingAddress: `${formData.city}، ${formData.district}، ${formData.street}${formData.building ? `، مبنى ${formData.building}` : ""}${formData.nationalAddress ? `، العنوان الوطني: ${formData.nationalAddress}` : ""}`,
+        fulfillment: "pickup" as const,
+        shippingAddress: PICKUP_ADDRESS_LINE,
 
-        address: {
-          fullName: formData.fullName,
-          phone: formData.phone,
-          city: formData.city,
-          district: formData.district,
-          street: formData.street,
-          building: formData.building,
-          nationalAddress: formData.nationalAddress,
-        },
+        address: pickupAddress(formData.fullName, formData.phone),
         notes: formData.notes,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -727,16 +698,9 @@ const Checkout: React.FC = () => {
         paypalOrderId: captureData.paypalOrderId,
         paypalCaptureId: captureData.captureId,
         paidAt: new Date(),
-        shippingAddress: `${formData.city}، ${formData.district}، ${formData.street}${formData.building ? `، مبنى ${formData.building}` : ""}${formData.nationalAddress ? `، العنوان الوطني: ${formData.nationalAddress}` : ""}`,
-        address: {
-          fullName: formData.fullName,
-          phone: formData.phone,
-          city: formData.city,
-          district: formData.district,
-          street: formData.street,
-          building: formData.building,
-          nationalAddress: formData.nationalAddress,
-        },
+        fulfillment: "pickup" as const,
+        shippingAddress: PICKUP_ADDRESS_LINE,
+        address: pickupAddress(formData.fullName, formData.phone),
         notes: formData.notes,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -807,7 +771,7 @@ const Checkout: React.FC = () => {
               <span className="step-number">
                 {step > 1 ? <></> : "1"}
               </span>
-              <span className="step-label">العنوان</span>
+              <span className="step-label">الاستلام</span>
             </div>
             <div className="step-line"></div>
             <div
@@ -827,14 +791,30 @@ const Checkout: React.FC = () => {
 
           {step < 3 && (
             <div className="checkout-content">
-              {/* الخطوة 1: العنوان */}
+              {/* الخطوة 1: بيانات الاستلام */}
               {step === 1 && (
                 <div className="checkout-form">
                   <div className="form-card">
                     <div className="card-header">
-                      <h2>عنوان التوصيل</h2>
+                      <h2>الاستلام من المتجر</h2>
                     </div>
                     <div className="form-body">
+                      <div className="pickup-location">
+                        <strong>موقع الاستلام</strong>
+                        <p>{PICKUP_LOCATION.addressAr}</p>
+                        <p className="pickup-note">
+                          الشراء أونلاين فقط، ولا يتوفر توصيل. استلم طلبك من
+                          المتجر بعد تأكيده.
+                        </p>
+                        <a
+                          href={PICKUP_LOCATION.mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-outline"
+                        >
+                          عرض الموقع على الخريطة
+                        </a>
+                      </div>
                       <div className="form-row">
                         <div className="form-group">
                           <label>الاسم الكامل *</label>
@@ -875,91 +855,6 @@ const Checkout: React.FC = () => {
                           )}
                         </div>
                       </div>
-                      <div className="form-row">
-                        <div className="form-group">
-                          <label>المدينة *</label>
-                          <input
-                            type="text"
-                            value={formData.city}
-                            onChange={(e) =>
-                              setFormData({ ...formData, city: e.target.value })
-                            }
-                            placeholder="مثال: الرياض"
-                            className={errors.city ? "error" : ""}
-                          />
-                          {errors.city && (
-                            <span className="error-text">{errors.city}</span>
-                          )}
-                        </div>
-                        <div className="form-group">
-                          <label>الحي *</label>
-                          <input
-                            type="text"
-                            value={formData.district}
-                            onChange={(e) =>
-                              setFormData({
-                                ...formData,
-                                district: e.target.value,
-                              })
-                            }
-                            placeholder="مثال: حي النرجس"
-                            className={errors.district ? "error" : ""}
-                          />
-                          {errors.district && (
-                            <span className="error-text">
-                              {errors.district}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="form-row">
-                        <div className="form-group">
-                          <label>الشارع *</label>
-                          <input
-                            type="text"
-                            value={formData.street}
-                            onChange={(e) =>
-                              setFormData({
-                                ...formData,
-                                street: e.target.value,
-                              })
-                            }
-                            placeholder="اسم الشارع"
-                            className={errors.street ? "error" : ""}
-                          />
-                          {errors.street && (
-                            <span className="error-text">{errors.street}</span>
-                          )}
-                        </div>
-                        <div className="form-group">
-                          <label>رقم المبنى (اختياري)</label>
-                          <input
-                            type="text"
-                            value={formData.building}
-                            onChange={(e) =>
-                              setFormData({
-                                ...formData,
-                                building: e.target.value,
-                              })
-                            }
-                            placeholder="رقم المبنى أو الشقة"
-                          />
-                        </div>
-                      </div>
-                      <div className="form-group">
-                        <label>العنوان الوطني (اختياري)</label>
-                        <input
-                          type="text"
-                          value={formData.nationalAddress}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              nationalAddress: e.target.value,
-                            })
-                          }
-                          placeholder="مثال: RRRD2929"
-                        />
-                      </div>
                       <div className="form-group">
                         <label>ملاحظات إضافية (اختياري)</label>
                         <textarea
@@ -967,7 +862,7 @@ const Checkout: React.FC = () => {
                           onChange={(e) =>
                             setFormData({ ...formData, notes: e.target.value })
                           }
-                          placeholder="أي تعليمات خاصة للتوصيل..."
+                          placeholder="أي ملاحظات على الطلب..."
                           rows={3}
                         />
                       </div>
@@ -1030,9 +925,6 @@ const Checkout: React.FC = () => {
                                 )}
                                 <div>
                                   <strong>{method.name}</strong>
-                                  {method.id === "cash" && (
-                                    <span>ادفع نقداً عند استلام طلبك</span>
-                                  )}
                                   {method.id === "bank" && (
                                     <span>تحويل إلى الحساب البنكي</span>
                                   )}
@@ -1239,10 +1131,8 @@ const Checkout: React.FC = () => {
                     <span>{formatPrice(subtotal)}</span>
                   </div>
                   <div className="summary-row">
-                    <span>الشحن</span>
-                    <span className={shipping === 0 ? "free" : ""}>
-                      {shipping === 0 ? "مجاني" : formatPrice(shipping)}
-                    </span>
+                    <span>الاستلام من المتجر</span>
+                    <span className="free">مجاني</span>
                   </div>
                   <div className="summary-row total">
                     <span>الإجمالي</span>
@@ -1251,7 +1141,7 @@ const Checkout: React.FC = () => {
                 </div>
                 <div className="shipping-info">
                   <span>
-                    التوصيل خلال {shippingSettings.estimatedDays} أيام عمل
+                    استلام من المتجر: {PICKUP_LOCATION.addressAr}
                   </span>
                 </div>
               </div>
@@ -1282,7 +1172,7 @@ const Checkout: React.FC = () => {
                   <span>تم الدفع بنجاح عبر تابي ✓</span>
                 </div>
               )}
-              <p>شكراً لك على طلبك. {(paidWithTamara || paidWithTabby) ? 'تم استلام الدفع وسيتم شحن طلبك قريباً.' : 'سنتواصل معك قريباً لتأكيد الطلب.'}</p>
+              <p>شكراً لك على طلبك. {(paidWithTamara || paidWithTabby) ? 'تم استلام الدفع، وسنبلغك عندما يصبح طلبك جاهزاً للاستلام من المتجر.' : 'سنتواصل معك قريباً لتأكيد الطلب.'}</p>
 
               <div className="order-actions">
                 <Link to="/account" className="btn btn-primary">

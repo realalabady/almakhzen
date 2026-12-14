@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Minus, Plus } from "lucide-react";
+import { PICKUP_LOCATION } from "../../config/pickup";
 import { useStore } from "../../store/useStore";
 import ProductCard from "../../components/ProductCard/ProductCard";
 import "./ProductDetail.css";
@@ -339,8 +340,8 @@ const ProductDetail: React.FC = () => {
             <div className="product-features">
               <div className="feature">
                 <div>
-                  <strong>شحن سريع</strong>
-                  <span>توصيل خلال 3-5 أيام</span>
+                  <strong>استلام من المتجر</strong>
+                  <span>اطلب أونلاين واستلم من حي الندى، الرياض</span>
                 </div>
               </div>
               <div className="feature">
@@ -378,7 +379,7 @@ const ProductDetail: React.FC = () => {
               className={`tab-btn ${activeTab === "shipping" ? "active" : ""}`}
               onClick={() => setActiveTab("shipping")}
             >
-              الشحن والإرجاع
+              الاستلام والإرجاع
             </button>
           </div>
 
@@ -418,12 +419,16 @@ const ProductDetail: React.FC = () => {
               <div className="tab-shipping">
                 <div className="shipping-info-block">
                   <h4>
-                    <></> الشحن
+                    <></> الاستلام
                   </h4>
                   <ul>
-                    <li>التوصيل خلال 3-5 أيام عمل</li>
-                    <li>شحن مجاني للطلبات فوق 200 ر.س</li>
-                    <li>التوصيل لجميع مناطق المملكة</li>
+                    <li>الشراء أونلاين فقط، ولا يتوفر توصيل</li>
+                    <li>الاستلام من المتجر: {PICKUP_LOCATION.addressAr}</li>
+                    <li>
+                      <a href={PICKUP_LOCATION.mapsUrl} target="_blank" rel="noopener noreferrer">
+                        عرض الموقع على الخريطة
+                      </a>
+                    </li>
                   </ul>
                 </div>
                 <div className="shipping-info-block">

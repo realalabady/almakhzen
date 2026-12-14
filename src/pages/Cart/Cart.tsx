@@ -1,15 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useStore } from "../../store/useStore";
-import { getSettings } from "../../services/firestore";
+import { PICKUP_LOCATION } from "../../config/pickup";
 import "./Cart.css";
-
-interface ShippingSettings {
-  freeShippingThreshold: number;
-  defaultShippingCost: number;
-  enableFreeShipping: boolean;
-}
 
 const Cart: React.FC = () => {
   const {
@@ -20,27 +14,6 @@ const Cart: React.FC = () => {
     clearCart,
     categories,
   } = useStore();
-  const [shippingSettings, setShippingSettings] = useState<ShippingSettings>({
-    freeShippingThreshold: 200,
-    defaultShippingCost: 25,
-    enableFreeShipping: true,
-  });
-
-  // جلب إعدادات الشحن
-  useEffect(() => {
-    const fetchSettings = async () => {
-      try {
-        const settings = await getSettings();
-        if (settings?.shipping) {
-          setShippingSettings(settings.shipping);
-        }
-      } catch (error) {
-        console.error("Error fetching settings:", error);
-      }
-    };
-    fetchSettings();
-  }, []);
-
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("ar-SA", {
       style: "currency",
@@ -65,12 +38,8 @@ const Cart: React.FC = () => {
   }
 
   const subtotal = getCartTotal();
-  const shipping =
-    shippingSettings.enableFreeShipping &&
-    subtotal >= shippingSettings.freeShippingThreshold
-      ? 0
-      : shippingSettings.defaultShippingCost;
-  const total = subtotal + shipping;
+  // استلام من المتجر فقط — لا رسوم شحن
+  const total = subtotal;
 
   return (
     <div className="cart-page">
@@ -175,19 +144,13 @@ const Cart: React.FC = () => {
             </div>
 
             <div className="summary-row">
-              <span>الشحن</span>
-              <span className={shipping === 0 ? "free" : ""}>
-                {shipping === 0 ? "مجاني" : formatPrice(shipping)}
-              </span>
+              <span>الاستلام من المتجر</span>
+              <span className="free">مجاني</span>
             </div>
 
-            {shipping > 0 && shippingSettings.enableFreeShipping && (
-              <div className="free-shipping-notice">
-                أضف{" "}
-                {formatPrice(shippingSettings.freeShippingThreshold - subtotal)}{" "}
-                للحصول على شحن مجاني
-              </div>
-            )}
+            <div className="free-shipping-notice">
+              لا يتوفر توصيل — استلم طلبك من: {PICKUP_LOCATION.addressAr}
+            </div>
 
             <div className="summary-total">
               <span>الإجمالي</span>

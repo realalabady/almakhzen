@@ -590,6 +590,30 @@
   color: var(--gray);
 }
 
+.pickup-location {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: var(--bg-light);
+  border-radius: 8px;
+}
+
+.pickup-location strong {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--text);
+}
+
+.pickup-location p {
+  margin-bottom: 0.5rem;
+  color: var(--text);
+}
+
+.pickup-location .pickup-note {
+  color: var(--gray);
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
+}
+
 .shipping-info svg {
   color: var(--primary);
 }

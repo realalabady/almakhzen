@@ -10,7 +10,7 @@ import {
   X,
   ChevronDown,
   Gift,
-  Truck,
+  MapPin,
   Tag,
 } from "lucide-react";
 import { useStore } from "../../store/useStore";
@@ -29,7 +29,7 @@ const MORE = "__more__";
 /** شريط الإعلانات الأحمر أسفل القائمة — نفس رسائل الموقع. */
 const ANNOUNCEMENTS = [
   { icon: Gift, text: "استمتع بالتسوق الآن واحصل على خصم حصري على أول طلب" },
-  { icon: Truck, text: "احصل على شحن مجاني عند شرائك بمبلغ ٥٠٠ ريال وما فوق" },
+  { icon: MapPin, text: "اطلب أونلاين واستلم من المتجر — حي الندى، الرياض" },
   { icon: Tag, text: "أحدث العروض والتخفيضات، تسوق الآن بأفضل الأسعار" },
 ];
 

@@ -213,6 +213,8 @@ export interface FirestoreOrder {
   paypalCaptureId?: string;
   paidAt?: Date;
   shippingAddress: string;
+  /** طريقة التسليم — المتجر يعمل بالاستلام من الفرع فقط */
+  fulfillment?: "pickup";
   address?: {
     fullName: string;
     phone: string;
