@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { Minus, Plus } from "lucide-react";
 import { PICKUP_LOCATION } from "../../config/pickup";
 import { useStore } from "../../store/useStore";
+import { useToast } from "../../components/Toast/Toast";
 import ProductCard from "../../components/ProductCard/ProductCard";
 import "./ProductDetail.css";
 
@@ -27,6 +28,7 @@ const ProductDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { products, addToCart, toggleWishlist, isInWishlist, categories } =
     useStore();
+  const { showToast } = useToast();
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<
@@ -103,7 +105,7 @@ const ProductDetail: React.FC = () => {
     if (product) {
       // إذا المنتج له متغيرات ولم يتم اختيارها كلها
       if (product.hasVariants && product.variantTypes && !allVariantsSelected) {
-        alert("يرجى اختيار جميع الخيارات قبل الإضافة للسلة");
+        showToast("يرجى اختيار جميع الخيارات قبل الإضافة للسلة", "error");
         return;
       }
       
@@ -115,6 +117,11 @@ const ProductDetail: React.FC = () => {
       };
       
       addToCart(productWithVariants, quantity);
+      showToast(
+        `تمت إضافة ${quantity > 1 ? `${quantity} × ` : ""}"${product.name}" إلى السلة`,
+        "success",
+        2500
+      );
       setAddedToCart(true);
       setTimeout(() => setAddedToCart(false), 2000);
     }

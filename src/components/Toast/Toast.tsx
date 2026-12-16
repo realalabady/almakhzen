@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 import "./Toast.css";
 
 export type ToastType = "success" | "error" | "info";
@@ -37,9 +38,9 @@ export const useToast = (): ToastContextValue => {
 };
 
 const icons: Record<ToastType, React.ReactNode> = {
-  success: <></>,
-  error: <></>,
-  info: <></>,
+  success: <CheckCircle2 size={20} />,
+  error: <AlertCircle size={20} />,
+  info: <Info size={20} />,
 };
 
 const ToastView: React.FC<{ toast: ToastItem; onClose: (id: string) => void }> = ({
@@ -56,6 +57,7 @@ const ToastView: React.FC<{ toast: ToastItem; onClose: (id: string) => void }> =
         aria-label="إغلاق الإشعار"
         onClick={() => onClose(toast.id)}
       >
+        <X size={16} />
       </button>
     </div>
   );

@@ -29,7 +29,8 @@
 }
 
 .toast-icon {
-  display: none;
+  display: inline-flex;
+  flex-shrink: 0;
 }
 
 .toast-message {
@@ -53,10 +54,10 @@
 }
 
 .toast-success {
-  border-inline-start-color: var(--success, #788c5d);
+  border-inline-start-color: #16a34a;
 }
 .toast-success .toast-icon {
-  color: var(--success, #788c5d);
+  color: #16a34a;
 }
 
 .toast-error {

@@ -1,8 +1,9 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Heart, ShoppingCart } from "lucide-react";
+import { Heart, ShoppingCart, Minus, Plus, Trash2 } from "lucide-react";
 import type { Product } from "../../types";
 import { useStore } from "../../store/useStore";
+import { useToast } from "../Toast/Toast";
 import "./ProductCard.css";
 
 interface ProductCardProps {
@@ -12,8 +13,26 @@ interface ProductCardProps {
 // بطاقة منتج تقني: صورة مربّعة على سطح رمادي، نسبة الخصم، السعر الأحمر،
 // حالة التوفّر، وزر إضافة ممتد بعرض البطاقة.
 const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
-  const { addToCart, toggleWishlist, isInWishlist, categories } = useStore();
+  const {
+    addToCart,
+    updateQuantity,
+    toggleWishlist,
+    isInWishlist,
+    categories,
+  } = useStore();
+  const { showToast } = useToast();
   const wishlisted = isInWishlist(product.id);
+
+  // الكمية الحالية لهذا المنتج في السلة (بدون متغيرات — البطاقة لا تختار متغيرات)
+  const cartQty = useStore(
+    (s) =>
+      s.cart.find(
+        (item) =>
+          item.product.id === product.id &&
+          (!item.selectedVariants ||
+            Object.keys(item.selectedVariants).length === 0)
+      )?.quantity ?? 0
+  );
 
   const categoryName =
     categories.find((c) => c.id === product.category)?.name || product.category;
@@ -30,6 +49,32 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     }).format(price);
 
   const soldOut = product.stock === 0;
+  const maxQty =
+    typeof product.stock === "number" && product.stock > 0
+      ? product.stock
+      : Infinity;
+
+  const handleAdd = () => {
+    addToCart(product);
+    showToast(`تمت إضافة "${product.name}" إلى السلة`, "success", 2500);
+  };
+
+  const handleIncrease = () => {
+    if (cartQty >= maxQty) {
+      showToast("وصلت للحد الأقصى المتوفر من هذا المنتج", "info", 2500);
+      return;
+    }
+    updateQuantity(product.id, cartQty + 1);
+  };
+
+  const handleDecrease = () => {
+    if (cartQty <= 1) {
+      updateQuantity(product.id, 0);
+      showToast(`تمت إزالة "${product.name}" من السلة`, "info", 2500);
+      return;
+    }
+    updateQuantity(product.id, cartQty - 1);
+  };
 
   return (
     <article className="product-card">
@@ -92,14 +137,39 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           {soldOut ? "غير متوفر" : "متوفر"}
         </span>
 
-        <button
-          className="add-to-cart-btn"
-          onClick={() => addToCart(product)}
-          disabled={soldOut}
-        >
-          <ShoppingCart size={16} />
-          {soldOut ? "غير متوفر" : "أضف إلى السلة"}
-        </button>
+        {cartQty > 0 && !soldOut ? (
+          <div className="qty-stepper" role="group" aria-label="الكمية في السلة">
+            <button
+              type="button"
+              className="qty-btn"
+              onClick={handleIncrease}
+              disabled={cartQty >= maxQty}
+              aria-label="زيادة الكمية"
+            >
+              <Plus size={16} />
+            </button>
+            <span className="qty-value" aria-live="polite">
+              {cartQty}
+            </span>
+            <button
+              type="button"
+              className="qty-btn"
+              onClick={handleDecrease}
+              aria-label={cartQty <= 1 ? "إزالة من السلة" : "إنقاص الكمية"}
+            >
+              {cartQty <= 1 ? <Trash2 size={15} /> : <Minus size={16} />}
+            </button>
+          </div>
+        ) : (
+          <button
+            className="add-to-cart-btn"
+            onClick={handleAdd}
+            disabled={soldOut}
+          >
+            <ShoppingCart size={16} />
+            {soldOut ? "غير متوفر" : "أضف إلى السلة"}
+          </button>
+        )}
       </div>
     </article>
   );

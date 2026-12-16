@@ -186,6 +186,52 @@
   background: var(--blue-dark);
 }
 
+.qty-stepper {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--blue-wash);
+  border: 1px solid var(--blue);
+}
+
+.qty-btn {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--blue);
+  color: #fff;
+  transition: background-color 180ms var(--ease), transform 120ms var(--ease);
+}
+
+.qty-btn:hover:not(:disabled) {
+  background: var(--blue-dark);
+}
+
+.qty-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.qty-btn:disabled {
+  background: var(--ivory);
+  color: var(--mid);
+  cursor: not-allowed;
+}
+
+.qty-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--blue-dark);
+  font-variant-numeric: tabular-nums;
+  min-width: 2ch;
+  text-align: center;
+}
+
 .add-to-cart-btn:disabled {
   background: var(--ivory);
   color: var(--mid);
