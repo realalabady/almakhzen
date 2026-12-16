@@ -97,14 +97,13 @@ const StoreLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 const App: React.FC = () => {
-  const {
-    setUser,
-    setProducts,
-    setCategories,
-    setStoreInfo,
-    setBusinessInfo,
-    setBanners,
-  } = useStore();
+  // دوال فقط، بانتقاء — وإلا يعاد رسم التطبيق كله مع كل تغيير في السلة
+  const setUser = useStore((s) => s.setUser);
+  const setProducts = useStore((s) => s.setProducts);
+  const setCategories = useStore((s) => s.setCategories);
+  const setStoreInfo = useStore((s) => s.setStoreInfo);
+  const setBusinessInfo = useStore((s) => s.setBusinessInfo);
+  const setBanners = useStore((s) => s.setBanners);
   const [loading, setLoading] = useState(true);
 
   // الاشتراك المركزي في المنتجات والتصنيفات وإعدادات المتجر

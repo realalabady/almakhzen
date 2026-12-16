@@ -45,8 +45,48 @@ const BannerLink: React.FC<{
   );
 };
 
+const riseProps = (i: number, reduce: boolean | null) => ({
+  initial: reduce ? false : { opacity: 0, y: 16 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.15 },
+  transition: { duration: 0.5, delay: Math.min(i, 6) * 0.05, ease },
+});
+
+// خارج Home عمداً: تعريف المكوّن داخل Home يجعله نوعاً جديداً في كل رسم،
+// فيُعاد تركيب الرف كاملاً (الصور + حركة الظهور) مع أي تغيير في المتجر
+// مثل إضافة منتج للسلة — فتبدو الصفحة وكأنها أُعيد تحميلها.
+const Shelf: React.FC<{
+  title: string;
+  items: Product[];
+  to: string;
+  reduce: boolean | null;
+}> = ({ title, items, to, reduce }) =>
+  items.length === 0 ? null : (
+    <section className="section-tight">
+      <div className="container">
+        <header className="section-head">
+          <h2>{title}</h2>
+          <Link to={to} className="section-link">
+            عرض الكل
+          </Link>
+        </header>
+        <div className="grid grid-5">
+          {items.map((p, i) => (
+            <motion.div key={p.id} {...riseProps(i, reduce)}>
+              <ProductCard product={p} />
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+
 const Home: React.FC = () => {
-  const { products, categories, banners, bannersLoaded } = useStore();
+  // اشتراك انتقائي: تغيّر السلة لا يعيد رسم الصفحة الرئيسية
+  const products = useStore((s) => s.products);
+  const categories = useStore((s) => s.categories);
+  const banners = useStore((s) => s.banners);
+  const bannersLoaded = useStore((s) => s.bannersLoaded);
   // الأقسام التي أظهرها المسؤول فقط (الافتراضي: ظاهر)
   const shownCategories = categories.filter((c) => c.hidden !== true);
   const reduce = useReducedMotion();
@@ -90,54 +130,29 @@ const Home: React.FC = () => {
     [products],
   );
 
-  const rise = (i = 0) => ({
-    initial: reduce ? false : { opacity: 0, y: 16 },
-    whileInView: { opacity: 1, y: 0 },
-    viewport: { once: true, amount: 0.15 },
-    transition: { duration: 0.5, delay: Math.min(i, 6) * 0.05, ease },
-  });
+  const rise = (i = 0) => riseProps(i, reduce);
 
-  const Shelf: React.FC<{
-    title: string;
-    items: Product[];
-    to: string;
-  }> = ({ title, items, to }) =>
-    items.length === 0 ? null : (
-      <section className="section-tight">
-        <div className="container">
-          <header className="section-head">
-            <h2>{title}</h2>
-            <Link to={to} className="section-link">
-              عرض الكل
-            </Link>
-          </header>
-          <div className="grid grid-5">
-            {items.map((p, i) => (
-              <motion.div key={p.id} {...rise(i)}>
-                <ProductCard product={p} />
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-    );
+  // مصفوفة صور الواجهة ثابتة المرجع — وإلا يعيد TiltedHero تهيئته مع كل رسم
+  const heroImages = useMemo(
+    () =>
+      heroes.length > 0
+        ? heroes.map((b) => ({
+            src: b.image,
+            alt: b.alt || "عرض",
+            link: b.link || "/products",
+          }))
+        : bannersLoaded
+          ? SAMPLE_HERO
+          : [],
+    [heroes, bannersLoaded],
+  );
 
   return (
     <div className="home">
       {/* ١. الواجهة: بانرات يرفعها المسؤول، كل واحد برابطه */}
       <section className="hero">
         <TiltedHero
-          images={
-            heroes.length > 0
-              ? heroes.map((b) => ({
-                  src: b.image,
-                  alt: b.alt || "عرض",
-                  link: b.link || "/products",
-                }))
-              : bannersLoaded
-                ? SAMPLE_HERO
-                : []
-          }
+          images={heroImages}
           axis={48}
           speed={7}
           tileHeight={30}
@@ -190,7 +205,7 @@ const Home: React.FC = () => {
       )}
 
       {/* ٤. أحدث المنتجات */}
-      <Shelf title="أحدث المنتجات" items={latest} to="/products" />
+      <Shelf title="أحدث المنتجات" items={latest} to="/products" reduce={reduce} />
 
       {/* ٥. أول شريط عريض */}
       {strips[0] && (
@@ -212,6 +227,7 @@ const Home: React.FC = () => {
         title="العروض والتخفيضات"
         items={offers}
         to="/products?category=offers"
+        reduce={reduce}
       />
 
       {/* ٧. بقية الأشرطة */}
@@ -230,6 +246,7 @@ const Home: React.FC = () => {
         title="منتجات مميزة"
         items={featured}
         to="/products?featured=true"
+        reduce={reduce}
       />
 
       {products.length === 0 && (

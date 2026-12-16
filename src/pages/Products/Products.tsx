@@ -6,7 +6,8 @@ import "./Products.css";
 
 const Products: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const { products, categories } = useStore();
+  const products = useStore((s) => s.products);
+  const categories = useStore((s) => s.categories);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [sortBy, setSortBy] = useState("newest");
   const [showFilters, setShowFilters] = useState(false);

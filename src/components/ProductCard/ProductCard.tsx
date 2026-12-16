@@ -13,15 +13,13 @@ interface ProductCardProps {
 // بطاقة منتج تقني: صورة مربّعة على سطح رمادي، نسبة الخصم، السعر الأحمر،
 // حالة التوفّر، وزر إضافة ممتد بعرض البطاقة.
 const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
-  const {
-    addToCart,
-    updateQuantity,
-    toggleWishlist,
-    isInWishlist,
-    categories,
-  } = useStore();
+  // اشتراك انتقائي: البطاقة تُرسم فقط إذا تغيّرت كميتها أو مفضّلتها
+  const addToCart = useStore((s) => s.addToCart);
+  const updateQuantity = useStore((s) => s.updateQuantity);
+  const toggleWishlist = useStore((s) => s.toggleWishlist);
+  const categories = useStore((s) => s.categories);
+  const wishlisted = useStore((s) => s.isInWishlist(product.id));
   const { showToast } = useToast();
-  const wishlisted = isInWishlist(product.id);
 
   // الكمية الحالية لهذا المنتج في السلة (بدون متغيرات — البطاقة لا تختار متغيرات)
   const cartQty = useStore(
