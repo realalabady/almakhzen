@@ -210,7 +210,24 @@ const PAYMENT_LABELS: Record<string, { ar: string; en: string }> = {
   mispay: { ar: "MIS Pay — تقسيط", en: "MIS Pay instalments" },
   madfu: { ar: "مدفوع — تقسيط", en: "Madfu instalments" },
   neoleap: { ar: "بطاقة (neoleap)", en: "Card (neoleap)" },
+  paymob: { ar: "بطاقة / Apple Pay (Paymob)", en: "Card / Apple Pay (Paymob)" },
 };
 
-export const paymentLabel = (method: string) =>
-  PAYMENT_LABELS[method] || { ar: method || "—", en: method || "—" };
+/**
+ * مزوّد التقسيط الفعلي حين تكون البوابة وسيطاً: تابي عبر Paymob طلب تقسيط،
+ * فالتسمية تأتي من gatewaySubMethod لا من اسم البوابة.
+ */
+const VIA_GATEWAY_LABELS: Record<string, { ar: string; en: string }> = {
+  tamara: { ar: "تمارا — تقسيط", en: "Tamara instalments" },
+  tabby: { ar: "تابي — تقسيط", en: "Tabby instalments" },
+};
+
+export const paymentLabel = (method: string, subMethod?: string | null) => {
+  const via = subMethod ? VIA_GATEWAY_LABELS[subMethod] : undefined;
+  const base = PAYMENT_LABELS[method];
+  if (via && base) {
+    const gatewayName = method === "paymob" ? "Paymob" : method;
+    return { ar: `${via.ar} عبر ${gatewayName}`, en: `${via.en} via ${gatewayName}` };
+  }
+  return base || { ar: method || "—", en: method || "—" };
+};

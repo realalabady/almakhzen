@@ -50,11 +50,13 @@ const functions = __importStar(require("firebase-functions"));
 const mispayClient_1 = require("./mispayClient");
 const madfuClient_1 = require("./madfuClient");
 const neoleapClient_1 = require("./neoleapClient");
+const paymobClient_1 = require("./paymobClient");
 const mockGateway_1 = require("./mockGateway");
 exports.GATEWAY_ADAPTERS = {
     [mispayClient_1.misPayAdapter.id]: mispayClient_1.misPayAdapter,
     [madfuClient_1.madfuAdapter.id]: madfuClient_1.madfuAdapter,
     [neoleapClient_1.neoleapAdapter.id]: neoleapClient_1.neoleapAdapter,
+    [paymobClient_1.paymobAdapter.id]: paymobClient_1.paymobAdapter,
 };
 // بوابة وهمية للاختبار المحلي الكامل. الحارس هو FUNCTIONS_EMULATOR، وهو
 // متغيّر لا وجود له في الدوال المنشورة، فلا تظهر هذه البوابة في الإنتاج.
@@ -66,6 +68,7 @@ exports.GATEWAY_SECRET_FIELDS = {
     mispay: ["appSecret"],
     madfu: ["basicToken", "password"],
     neoleap: ["tranportalPassword", "resourceKey", "iv"],
+    paymob: ["secretKey", "apiKey"],
 };
 /** يُرجع المحوّل أو يرفع خطأ نداء واضحاً. */
 function requireAdapter(gatewayId) {

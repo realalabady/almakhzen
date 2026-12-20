@@ -131,6 +131,15 @@ export interface GatewayAdapter {
   ): Promise<void>;
 
   /**
+   * فحص محلي اختياري عند الحفظ (مثل بادئة المفتاح مقابل البيئة). يُرجع
+   * رسالة عربية للأدمن أو null. يُنادى بالقيم بعد دمج المحفوظ مع الجديد.
+   */
+  validateCredentials?(
+    creds: GatewayCredentials,
+    environment: GatewayContext["environment"],
+  ): string | null;
+
+  /**
    * true عندما يعني الخطأ "المفاتيح ميّتة" — وقتها نُنزّل الحالة العامة
    * إلى connected: false حتى لا يرى المشتري التالي خياراً معطّلاً.
    */

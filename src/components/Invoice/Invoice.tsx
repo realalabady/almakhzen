@@ -52,7 +52,7 @@ const Invoice: React.FC<InvoiceProps> = ({ order, business, storeInfo }) => {
   const totals = computeInvoiceTotals(order);
   const serial = resolveInvoiceNumber(order, business.invoicePrefix);
   const crLink = crVerifyLink(business.crVerifyUrl);
-  const payment = paymentLabel(order.paymentMethod);
+  const payment = paymentLabel(order.paymentMethod, order.gatewaySubMethod);
   const paid = order.paymentStatus === "paid";
 
   const legalName = business.legalName || storeInfo.storeName || "المخزن الخاص";

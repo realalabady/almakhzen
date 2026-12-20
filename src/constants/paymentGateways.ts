@@ -23,7 +23,8 @@ export type GatewayId =
   | "mockpay"
   | "mispay"
   | "madfu"
-  | "neoleap";
+  | "neoleap"
+  | "paymob";
 
 
 export type GatewayEnvironment = "sandbox" | "production";
@@ -229,6 +230,56 @@ export const PAYMENT_GATEWAYS: readonly GatewayDescriptor[] = [
         required: false,
         secret: false,
         help: "املأه فقط إذا خصّص لك البنك مضيفاً مختلفاً.",
+      },
+      ENVIRONMENT_FIELD,
+    ],
+  },
+  {
+    id: "paymob",
+    name: "Paymob",
+    description: "ادفع ببطاقة مدى أو فيزا أو ماستركارد أو Apple Pay",
+    logo: "/payments/paymob.svg",
+    logoAlt: "Paymob",
+    fallbackIcon: CreditCard,
+    flow: "redirect",
+    credentialFields: [
+      {
+        key: "secretKey",
+        label: "المفتاح السرّي (Secret Key)",
+        placeholder: "sk_test_… / sk_live_…",
+        kind: "password",
+        required: true,
+        secret: true,
+        help: "من لوحة Paymob ← Settings ← API Keys. يجب أن تطابق بادئته البيئة المختارة.",
+      },
+      {
+        key: "publicKey",
+        label: "المفتاح العام (Public Key)",
+        placeholder: "pk_test_… / sau_pk_live_…",
+        kind: "text",
+        required: true,
+        secret: false,
+        help: "عام بطبيعته: يظهر في رابط صفحة الدفع.",
+      },
+      {
+        key: "apiKey",
+        label: "مفتاح الـ API (API Key)",
+        kind: "password",
+        required: true,
+        secret: true,
+        help: "يُستخدم للاستعلام عن حالة الدفع فقط.",
+      },
+      {
+        key: "integrationIds",
+        label: "معرّفات التكامل (Integration IDs)",
+        placeholder: "37591, 37590",
+        kind: "text",
+        required: true,
+        secret: false,
+        help:
+          "معرّف لكل طريقة دفع من Settings ← Payment Integrations، مفصولة بفواصل. " +
+          "تمارا لا تظهر في صفحة Paymob إلا إذا كانت المعرّف الوحيد، وتمارا وتابي " +
+          "مفعّلتان مباشرة في المتجر — الأفضل إدخال البطاقة و Apple Pay فقط.",
       },
       ENVIRONMENT_FIELD,
     ],

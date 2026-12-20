@@ -181,6 +181,22 @@ export function buildPaymentGatewayFunctions(deps: GatewayApiDeps) {
         );
       }
 
+      // فحص محلي على القيم النهائية: الأسرار التي لم تُعدَّل (أُعيدت مُقنّعة)
+      // تُؤخذ من المحفوظ. يمنع مثلاً حفظ مفتاح live في بيئة التجربة.
+      if (adapter.validateCredentials) {
+        const snap = await settingsRef(storeId, adapter.id).get();
+        const stored = (snap.data()?.credentials || {}) as Record<string, unknown>;
+        const merged: GatewayCredentials = {};
+        for (const [key, value] of Object.entries(stored)) {
+          if (typeof value === "string") merged[key] = value;
+        }
+        Object.assign(merged, credentials);
+        const problem = adapter.validateCredentials(merged, environment);
+        if (problem) {
+          throw new functions.https.HttpsError("invalid-argument", problem);
+        }
+      }
+
       try {
         const { changed } = await writeGatewayCredentials({
           storeId,

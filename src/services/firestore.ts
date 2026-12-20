@@ -214,6 +214,8 @@ export interface FirestoreOrder {
   gatewayRef?: string;
   gatewayProviderRef?: string;
   gatewayStatusCode?: string;
+  /** المزوّد الفعلي حين تكون البوابة وسيطاً ("tamara" / "tabby") */
+  gatewaySubMethod?: string | null;
   stockShortfall?: boolean;
   // إمكان: تنبيه صاحب المتجر بالبريد أُرسل.
   ownerNotified?: boolean;

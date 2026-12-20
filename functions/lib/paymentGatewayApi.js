@@ -142,6 +142,7 @@ function buildPaymentGatewayFunctions(deps) {
     const { requireStoreId, requireStoreAdmin, parseStoreIdParam } = deps;
     // ==================== حفظ بيانات الاعتماد ====================
     const paymentGatewaySaveSettings = functions.https.onCall(async (data, context) => {
+        var _a;
         const storeId = await requireStoreAdmin(data, context);
         const adapter = (0, gatewayRegistry_1.requireAdapter)(data === null || data === void 0 ? void 0 : data.gateway);
         const environment = normalizeEnvironment(data === null || data === void 0 ? void 0 : data.environment);
@@ -172,6 +173,22 @@ function buildPaymentGatewayFunctions(deps) {
         }
         if (missing.length > 0) {
             throw new functions.https.HttpsError("invalid-argument", `الحقول التالية مطلوبة: ${missing.join(", ")}`);
+        }
+        // فحص محلي على القيم النهائية: الأسرار التي لم تُعدَّل (أُعيدت مُقنّعة)
+        // تُؤخذ من المحفوظ. يمنع مثلاً حفظ مفتاح live في بيئة التجربة.
+        if (adapter.validateCredentials) {
+            const snap = await (0, storePaths_1.settingsRef)(storeId, adapter.id).get();
+            const stored = (((_a = snap.data()) === null || _a === void 0 ? void 0 : _a.credentials) || {});
+            const merged = {};
+            for (const [key, value] of Object.entries(stored)) {
+                if (typeof value === "string")
+                    merged[key] = value;
+            }
+            Object.assign(merged, credentials);
+            const problem = adapter.validateCredentials(merged, environment);
+            if (problem) {
+                throw new functions.https.HttpsError("invalid-argument", problem);
+            }
         }
         try {
             const { changed } = await (0, gatewayStore_1.writeGatewayCredentials)({
