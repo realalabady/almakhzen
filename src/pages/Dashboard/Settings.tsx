@@ -27,7 +27,7 @@ import {
 import { saveTamaraSettings, testTamaraConnection } from "../../services/tamara";
 import { saveTabbySettings, testTabbyConnection } from "../../services/tabby";
 import GatewaySettingsCard from "../../components/GatewaySettingsCard/GatewaySettingsCard";
-import { PAYMENT_GATEWAYS } from "../../constants/paymentGateways";
+import { HIDDEN_METHOD_IDS, PAYMENT_GATEWAYS } from "../../constants/paymentGateways";
 import {
   updatePassword,
   EmailAuthProvider,
@@ -102,7 +102,6 @@ const Settings: React.FC = () => {
   const [paymentMethods, setPaymentMethods] = useState([
     { id: "cash", name: "الدفع عند الاستلام", enabled: true },
     { id: "bank", name: "التحويل البنكي", enabled: true },
-    { id: "card", name: "بطاقة ائتمان (PayPal)", enabled: true },
     { id: "tamara", name: "تمارا - قسّمها على 3", enabled: true },
     { id: "tabby", name: "تابي - قسّمها على 4", enabled: true },
     { id: "emkan", name: "إمكان - قسّمها على 5", enabled: true },
@@ -150,16 +149,21 @@ const Settings: React.FC = () => {
           if (settings.shipping) setShippingSettings(settings.shipping);
           if (settings.notifications)
             setNotificationSettings(settings.notifications);
-          if (settings.payment?.methods)
+          if (settings.payment?.methods) {
+            // القوائم المحفوظة القديمة قد تحمل طرقاً أُزيلت (PayPal).
+            const saved = settings.payment.methods.filter(
+              (m: { id: string }) => !HIDDEN_METHOD_IDS.includes(m.id),
+            );
             setPaymentMethods(
               // إمكان أُضيفت لاحقاً: تُلحق بالقوائم المحفوظة القديمة كي تظهر هنا.
-              settings.payment.methods.some((m: { id: string }) => m.id === "emkan")
-                ? settings.payment.methods
+              saved.some((m: { id: string }) => m.id === "emkan")
+                ? saved
                 : [
-                    ...settings.payment.methods,
+                    ...saved,
                     { id: "emkan", name: "إمكان - قسّمها على 5", enabled: true },
                   ],
             );
+          }
           if (settings.business)
             setBusinessSettings({
               ...DEFAULT_BUSINESS_INFO,
@@ -1332,10 +1336,9 @@ const Settings: React.FC = () => {
                           {method.id === "cash" &&
                             "يدفع العميل عند استلام الطلب"}
                           {method.id === "bank" && "تحويل مباشر للحساب البنكي"}
-                          {method.id === "card" && "Visa, Mastercard, Mada"}
                           {method.id === "tamara" && "اشترِ الآن وادفع لاحقاً"}
                           {method.id === "emkan" &&
-                            "طلب الآن والدفع لاحقاً — ترسل رابط إمكان للعميل عبر واتساب"}
+                            "يدوي: ترسل رابط إمكان للعميل عبر واتساب. يحلّ محلّه الدفع المباشر عند ربط إمكان بالأسفل"}
                         </span>
                       </div>
                       <label className="toggle">
@@ -1343,7 +1346,6 @@ const Settings: React.FC = () => {
                           type="checkbox"
                           checked={method.enabled}
                           onChange={() => togglePaymentMethod(method.id)}
-                          disabled={method.id === "card"}
                         />
                         <span className="toggle-slider"></span>
                       </label>

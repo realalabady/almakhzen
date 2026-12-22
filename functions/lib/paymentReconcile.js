@@ -96,6 +96,12 @@ async function reconcileGatewayPayment(storeId, orderRef) {
                 resolvedAt: firestore_1.FieldValue.serverTimestamp(),
             }, { merge: true });
         }
+        else if (status.providerCode &&
+            status.providerCode !== pending.lastProviderCode) {
+            // آخر حالة قالها المزوّد ولم تُحسم: تبقى ظاهرة على السجل بعد انتهاء
+            // صلاحيته، فلا يضيع دفعٌ برمز لم يُدرج في الإعدادات.
+            await pendingRef.set({ lastProviderCode: status.providerCode }, { merge: true });
+        }
         return {
             state: status.state,
             providerCode: status.providerCode,

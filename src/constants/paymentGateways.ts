@@ -24,7 +24,8 @@ export type GatewayId =
   | "mispay"
   | "madfu"
   | "neoleap"
-  | "paymob";
+  | "paymob"
+  | "emkan";
 
 
 export type GatewayEnvironment = "sandbox" | "production";
@@ -284,6 +285,76 @@ export const PAYMENT_GATEWAYS: readonly GatewayDescriptor[] = [
       ENVIRONMENT_FIELD,
     ],
   },
+  {
+    // نفس معرّف الطريقة اليدوية عمداً: ما دام الـ API متصلاً يحلّ محلّها في
+    // الـ checkout، وإن فُصل رجعت الطريقة اليدوية (رابط عبر واتساب) تلقائياً.
+    id: "emkan",
+    name: "إمكان - تقسيط",
+    description: "قسّم مشترياتك وأكمل الدفع مباشرة لدى إمكان",
+    logo: "/images/payment/emkan.png",
+    logoAlt: "إمكان Emkan",
+    fallbackIcon: Clock,
+    // من رمزي الخطأ 2001 و 2002 في وثائق إمكان
+    minAmountSAR: 400,
+    maxAmountSAR: 20000,
+    flow: "redirect",
+    credentialFields: [
+      {
+        key: "merchantId",
+        label: "رقم التاجر (Merchant ID)",
+        placeholder: "354",
+        kind: "text",
+        required: true,
+        secret: false,
+        help: "يصدر من إمكان عند تسجيل المتجر.",
+      },
+      {
+        key: "apiBaseUrl",
+        label: "رابط الـ API (Base URL)",
+        placeholder: "https://….emkanfinance.com.sa",
+        kind: "text",
+        required: true,
+        secret: false,
+        help:
+          "غير منشور في صفحة المطوّرين — اطلبه من إمكان. " +
+          "للتجربة رابط وللإنتاج رابط مختلف.",
+      },
+      {
+        key: "paidStatuses",
+        label: "رمز حالة \"مدفوع\" (statusCode)",
+        kind: "text",
+        required: true,
+        secret: false,
+        help:
+          "اسأل إمكان: ما قيمة statusCode بعد اكتمال الدفع؟ افصل بفاصلة إن تعدّدت. " +
+          "لا يُسجّل أي طلب مدفوعاً إلا بهذه القيمة، فلا تخمّنها.",
+      },
+      {
+        key: "failedStatuses",
+        label: "رموز الإلغاء أو الرفض",
+        kind: "text",
+        required: false,
+        secret: false,
+        help: "افصل بفاصلة. بدونها تبقى العملية معلّقة حتى تنتهي بعد ساعتين.",
+      },
+      {
+        key: "username",
+        label: "اسم مستخدم الـ API",
+        kind: "text",
+        required: false,
+        secret: false,
+        help: "املأه مع كلمة المرور فقط إذا سلّمتك إمكان بيانات Basic Auth.",
+      },
+      {
+        key: "password",
+        label: "كلمة مرور الـ API",
+        kind: "password",
+        required: false,
+        secret: true,
+      },
+      ENVIRONMENT_FIELD,
+    ],
+  },
 ];
 
 /**
@@ -327,19 +398,18 @@ export const isGatewayId = (id: string | undefined): id is GatewayId =>
 
 /**
  * الطرق اليدوية التي ينفّذها المتجر بنفسه. سلوكها لا يتغيّر.
- * cash = الدفع عند الاستلام، bank = تحويل بنكي، emkan = إمكان (بدون API).
+ * cash = الدفع عند الاستلام، bank = تحويل بنكي، emkan = إمكان ما لم يُربط الـ API.
  */
 export const MANUAL_METHOD_IDS = ["cash", "bank", "emkan"] as const;
 
 /**
- * طرق مُخفاة عن واجهة العميل بقرار صريح. لا تحذف هذه القائمة:
- * بدونها يُقرأ الفلتر في الـ checkout كأنه سهو.
+ * طرق أُزيلت من المتجر. لا تحذف هذه القائمة: القوائم المحفوظة في
+ * settings.payment.methods ما زالت تحملها، فبدون الفلتر تعود للظهور
+ * في الـ checkout ولوحة التحكم.
  *
- * بقي فيها "card" (PayPal) وحده: لا محوّل له في السجل، ومفتاحه في لوحة
- * التحكم كان معطّلاً أصلاً. تمارا وتابي خرجتا منها وأصبحتا بوابتين كاملتين
- * في السجل، فتظهران للعميل بعد نجاح اختبار الاتصال مثل البقية.
+ * "card" = PayPal. تسميتها تبقى أدناه لعرض الطلبات القديمة.
  */
-export const HIDDEN_METHOD_IDS = ["card"] as const;
+export const HIDDEN_METHOD_IDS: readonly string[] = ["card"];
 
 /** أوصاف الطرق اليدوية في صف طريقة الدفع (كانت ثلاثية شرطية داخل Checkout). */
 const MANUAL_METHOD_DESCRIPTIONS: Record<string, string> = {
@@ -393,9 +463,19 @@ export function paymentMethodLabel(id: string | undefined): string {
   return GATEWAY_BY_ID[id]?.name ?? MANUAL_METHOD_LABELS[id] ?? id;
 }
 
-/** وصف طريقة الدفع في صف الـ checkout. */
-export function paymentMethodDescription(id: string): string {
-  return GATEWAY_BY_ID[id]?.description ?? MANUAL_METHOD_DESCRIPTIONS[id] ?? "";
+/**
+ * وصف طريقة الدفع في صف الـ checkout.
+ * viaGateway: هل تعمل الطريقة الآن كبوابة؟ إمكان تعمل بالشكلين.
+ */
+export function paymentMethodDescription(
+  id: string,
+  viaGateway: boolean,
+): string {
+  return (
+    (viaGateway
+      ? GATEWAY_BY_ID[id]?.description
+      : MANUAL_METHOD_DESCRIPTIONS[id]) ?? ""
+  );
 }
 
 /** أيقونة احتياطية لأي طريقة دفع. */

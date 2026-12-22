@@ -16,6 +16,7 @@ import { misPayAdapter } from "./mispayClient";
 import { madfuAdapter } from "./madfuClient";
 import { neoleapAdapter } from "./neoleapClient";
 import { paymobAdapter } from "./paymobClient";
+import { emkanAdapter } from "./emkanClient";
 import { isEmulator, mockAdapter } from "./mockGateway";
 
 export const GATEWAY_ADAPTERS: Record<string, GatewayAdapter> = {
@@ -23,6 +24,7 @@ export const GATEWAY_ADAPTERS: Record<string, GatewayAdapter> = {
   [madfuAdapter.id]: madfuAdapter,
   [neoleapAdapter.id]: neoleapAdapter,
   [paymobAdapter.id]: paymobAdapter,
+  [emkanAdapter.id]: emkanAdapter,
 };
 
 // بوابة وهمية للاختبار المحلي الكامل. الحارس هو FUNCTIONS_EMULATOR، وهو
@@ -37,6 +39,7 @@ export const GATEWAY_SECRET_FIELDS: Record<string, readonly string[]> = {
   madfu: ["basicToken", "password"],
   neoleap: ["tranportalPassword", "resourceKey", "iv"],
   paymob: ["secretKey", "apiKey"],
+  emkan: ["password"],
 };
 
 /** يُرجع المحوّل أو يرفع خطأ نداء واضحاً. */

@@ -142,7 +142,7 @@ function buildPaymentGatewayFunctions(deps) {
     const { requireStoreId, requireStoreAdmin, parseStoreIdParam } = deps;
     // ==================== حفظ بيانات الاعتماد ====================
     const paymentGatewaySaveSettings = functions.https.onCall(async (data, context) => {
-        var _a;
+        var _a, _b;
         const storeId = await requireStoreAdmin(data, context);
         const adapter = (0, gatewayRegistry_1.requireAdapter)(data === null || data === void 0 ? void 0 : data.gateway);
         const environment = normalizeEnvironment(data === null || data === void 0 ? void 0 : data.environment);
@@ -170,6 +170,10 @@ function buildPaymentGatewayFunctions(deps) {
             const value = asString(raw);
             if (value && value !== (0, gatewayStore_1.maskSecret)(value))
                 credentials[key] = value;
+            // تفريغ متعمَّد لحقل اختياري (الواجهة ترسله للحقول غير السرّية فقط)
+            if (raw === "" && ((_a = adapter.optionalCredentials) === null || _a === void 0 ? void 0 : _a.includes(key))) {
+                credentials[key] = "";
+            }
         }
         if (missing.length > 0) {
             throw new functions.https.HttpsError("invalid-argument", `الحقول التالية مطلوبة: ${missing.join(", ")}`);
@@ -178,7 +182,7 @@ function buildPaymentGatewayFunctions(deps) {
         // تُؤخذ من المحفوظ. يمنع مثلاً حفظ مفتاح live في بيئة التجربة.
         if (adapter.validateCredentials) {
             const snap = await (0, storePaths_1.settingsRef)(storeId, adapter.id).get();
-            const stored = (((_a = snap.data()) === null || _a === void 0 ? void 0 : _a.credentials) || {});
+            const stored = (((_b = snap.data()) === null || _b === void 0 ? void 0 : _b.credentials) || {});
             const merged = {};
             for (const [key, value] of Object.entries(stored)) {
                 if (typeof value === "string")
@@ -310,6 +314,9 @@ function buildPaymentGatewayFunctions(deps) {
         await (0, orderPricing_1.validateOrderAmountFromPricing)(pricing, Number(data === null || data === void 0 ? void 0 : data.total));
         if (adapter.minAmountSAR && pricing.total < adapter.minAmountSAR) {
             throw new functions.https.HttpsError("failed-precondition", `الحد الأدنى لهذه الطريقة ${adapter.minAmountSAR} ر.س`);
+        }
+        if (adapter.maxAmountSAR && pricing.total > adapter.maxAmountSAR) {
+            throw new functions.https.HttpsError("failed-precondition", `الحد الأعلى لهذه الطريقة ${adapter.maxAmountSAR} ر.س`);
         }
         const mobile = normalizeSaudiMobile(asString(data === null || data === void 0 ? void 0 : data.phone));
         if (!mobile) {

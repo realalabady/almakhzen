@@ -110,7 +110,7 @@ exports.almakhzenNeoleapReturn = fns.neoleapReturn;
 // هذا المشغّل v2 مربوط بقاعدة estore2:
 //  1) يخصم المخزون داخل معاملة (القواعد تمنع العميل من الكتابة على المنتجات).
 //     يشمل طلبات MIS Pay التي تُنشئها المصالحة بعد الدفع.
-//  2) طلب إمكان ⇒ بريد لصاحب المتجر عبر Resend (يُتخطّى بصمت بلا مفتاح).
+//  2) طلب إمكان اليدوي (غير مدفوع) ⇒ بريد لصاحب المتجر عبر Resend (يُتخطّى بصمت بلا مفتاح).
 exports.almakhzenOnOrderCreated = (0, firestore_2.onDocumentCreated)({
     document: "stores/{storeId}/orders/{orderId}",
     database: storePaths_1.FIRESTORE_DATABASE_ID,
@@ -147,7 +147,8 @@ exports.almakhzenOnOrderCreated = (0, firestore_2.onDocumentCreated)({
         }
     }
     // ===== 2. تنبيه صاحب المتجر لطلبات إمكان =====
-    if (order.paymentMethod === "emkan") {
+    // الطلب المدفوع عبر API إمكان لا ينتظر رابطاً من صاحب المتجر.
+    if (order.paymentMethod === "emkan" && order.paymentStatus !== "paid") {
         try {
             const result = await (0, resendService_1.sendOwnerEmkanNotification)(storeId, {
                 id: orderId,

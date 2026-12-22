@@ -133,6 +133,11 @@ export async function loadGatewayCredentials(
     creds[field] = value;
   }
 
+  for (const field of adapter.optionalCredentials || []) {
+    const value = stored[field];
+    if (typeof value === "string" && value.trim()) creds[field] = value.trim();
+  }
+
   if (missing.length > 0) {
     throw new GatewayConfigError(
       `إعدادات البوابة غير مكتملة: الحقول الناقصة ${missing.join(", ")}`,
@@ -378,7 +383,10 @@ export async function readGatewayAdminView(
   const connection = (data.connection || {}) as Record<string, unknown>;
 
   const fields: Record<string, string> = {};
-  for (const field of adapter.requiredCredentials) {
+  for (const field of [
+    ...adapter.requiredCredentials,
+    ...(adapter.optionalCredentials || []),
+  ]) {
     // نفس التوافق الخلفي: مفاتيح تمارا/تابي القديمة في جذر المستند
     const raw =
       typeof stored[field] === "string"

@@ -172,6 +172,10 @@ export function buildPaymentGatewayFunctions(deps: GatewayApiDeps) {
         if (adapter.requiredCredentials.includes(key)) continue;
         const value = asString(raw);
         if (value && value !== maskSecret(value)) credentials[key] = value;
+        // تفريغ متعمَّد لحقل اختياري (الواجهة ترسله للحقول غير السرّية فقط)
+        if (raw === "" && adapter.optionalCredentials?.includes(key)) {
+          credentials[key] = "";
+        }
       }
 
       if (missing.length > 0) {
@@ -351,6 +355,13 @@ export function buildPaymentGatewayFunctions(deps: GatewayApiDeps) {
         throw new functions.https.HttpsError(
           "failed-precondition",
           `الحد الأدنى لهذه الطريقة ${adapter.minAmountSAR} ر.س`,
+        );
+      }
+
+      if (adapter.maxAmountSAR && pricing.total > adapter.maxAmountSAR) {
+        throw new functions.https.HttpsError(
+          "failed-precondition",
+          `الحد الأعلى لهذه الطريقة ${adapter.maxAmountSAR} ر.س`,
         );
       }
 

@@ -100,6 +100,8 @@ export interface GatewayAdapter {
   id: string;
   /** أسماء الحقول المطلوبة في مستند الإعدادات */
   requiredCredentials: readonly string[];
+  /** حقول قد تبقى فارغة: تُحمَّل وتُعرض إن وُجدت، ويمكن تفريغها من اللوحة */
+  optionalCredentials?: readonly string[];
   minAmountSAR?: number;
   maxAmountSAR?: number;
   /**

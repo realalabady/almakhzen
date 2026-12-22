@@ -79,7 +79,9 @@ function useFooterPaymentLogos(): FooterPayment[] {
             ?.paymentGateways || {};
         for (const g of PAYMENT_GATEWAYS) {
           const st = status[g.id];
-          if (st?.connected && st.enabled !== false) ids.push(g.id);
+          if (st?.connected && st.enabled !== false && !ids.includes(g.id)) {
+            ids.push(g.id);
+          }
         }
         const logos = ids
           .map((id) => paymentMethodLogo(id))

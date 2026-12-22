@@ -140,12 +140,19 @@ const GatewaySettingsCard: React.FC<Props> = ({ gateway }) => {
     for (const field of gateway.credentialFields) {
       if (field.key === "environment") continue;
       const value = (values[field.key] || "").trim();
-      if (!value) continue;
+      if (!value) {
+        // حقل اختياري أفرغه الأدمن عمداً. السرّي مستثنى: مجرّد التركيز عليه
+        // يُفرغه في الواجهة، فإرساله فارغاً يمسح المحفوظ بالخطأ.
+        if (!field.required && !field.secret && touched[field.key]) {
+          credentials[field.key] = "";
+        }
+        continue;
+      }
       credentials[field.key] = value;
     }
 
     return saveGatewaySettings(gateway.id, credentials, environment);
-  }, [gateway.id, gateway.credentialFields, values, environment]);
+  }, [gateway.id, gateway.credentialFields, values, touched, environment]);
 
   const handleSave = async () => {
     setSaving(true);

@@ -1062,7 +1062,7 @@ export const onOrderCreated = functions.firestore
 
     // ===== 1.b تنبيه صاحب المتجر عبر Resend لطلبات إمكان (بانتظار الدفع) =====
     // هذا المشغّل قديم ولا يحمل storeId في مساره، فالمتجر من STORE_ID.
-    if (order.paymentMethod === "emkan") {
+    if (order.paymentMethod === "emkan" && order.paymentStatus !== "paid") {
       try {
         const ownerResult = await sendOwnerEmkanNotification(
           process.env.STORE_ID || "almakhzen",

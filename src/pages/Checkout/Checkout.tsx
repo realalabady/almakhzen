@@ -10,11 +10,11 @@ import { createTamaraCheckout, authorizeTamaraOrder } from "../../services/tamar
 import { createTabbyCheckout, captureTabbyPayment } from "../../services/tabby";
 import Header from "../../components/Header/Header";
 import Footer from "../../components/Footer/Footer";
-import PayPalCardForm from "../../components/PayPalCardForm/PayPalCardForm";
 import { useToast } from "../../components/Toast/Toast";
 import { PICKUP_LOCATION, OFFLINE_PAYMENT_METHODS } from "../../config/pickup";
 import PaymentMethodMedia from "../../components/PaymentMethodMedia/PaymentMethodMedia";
 import {
+  HIDDEN_METHOD_IDS,
   PAYMENT_GATEWAYS,
   isGatewayId,
   paymentMethodDescription,
@@ -64,7 +64,6 @@ const Checkout: React.FC = () => {
   const [paidWithTabby, setPaidWithTabby] = useState(false);
   const DEFAULT_PAYMENT_METHODS: PaymentMethod[] = [
     { id: "bank", name: "التحويل البنكي", enabled: true },
-    { id: "card", name: "بطاقة ائتمان", enabled: true },
     { id: "tamara", name: "تمارا - قسّمها على 3", enabled: true },
     { id: "tabby", name: "تابي - قسّمها على 4", enabled: true },
     { id: "emkan", name: "إمكان - قسّمها على 5", enabled: true },
@@ -80,12 +79,10 @@ const Checkout: React.FC = () => {
     fullName: "",
     phone: "",
     notes: "",
-    paymentMethod: "card",
+    paymentMethod: "",
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [cardProcessing, setCardProcessing] = useState(false);
-  const [pendingOrderId, setPendingOrderId] = useState<string | null>(null);
 
   // جلب الإعدادات من Firestore
   useEffect(() => {
@@ -136,21 +133,35 @@ const Checkout: React.FC = () => {
     return (
       !!status?.connected &&
       status.enabled !== false &&
-      cartTotal >= (status.minAmountSAR ?? g.minAmountSAR ?? 0)
+      cartTotal >= (status.minAmountSAR ?? g.minAmountSAR ?? 0) &&
+      cartTotal <= (g.maxAmountSAR ?? Infinity)
     );
   }).map((g) => ({ id: g.id, name: g.name, enabled: true }));
+  // إمكان المربوطة بالـ API تُخفي نسختها اليدوية حتى لو كان الإجمالي خارج
+  // حدودها: الحدود من إمكان نفسها، فالرابط اليدوي لن يتجاوزها.
+  const emkanApiActive =
+    !!gatewayStatus.emkan?.connected && gatewayStatus.emkan.enabled !== false;
   const availableMethods: PaymentMethod[] = [
-    ...paymentMethods.filter((m) => m.enabled),
+    ...paymentMethods.filter(
+      (m) =>
+        m.enabled &&
+        !HIDDEN_METHOD_IDS.includes(m.id) &&
+        !(m.id === "emkan" && emkanApiActive),
+    ),
     ...gatewayMethods,
   ];
+  /** هل تعمل هذه الطريقة كبوابة الآن؟ إمكان بلا API طريقة يدوية. */
+  const isGatewayMethod = (id: string): boolean =>
+    isGatewayId(id) && (id !== "emkan" || emkanApiActive);
   const availableKey = availableMethods.map((m) => m.id).join(",");
 
   // ضمان أن طريقة الدفع المختارة متاحة؛ وإن اختفت (بوابة فُصلت أو نزل
-  // الإجمالي تحت الحد الأدنى) نرجع لأول طريقة متاحة.
+  // الإجمالي تحت الحد الأدنى) نرجع لأول طريقة متاحة، أو لا شيء إن لم تبقَ طريقة.
   useEffect(() => {
     const ids = availableKey ? availableKey.split(",") : [];
-    if (ids.length > 0 && !ids.includes(formData.paymentMethod)) {
-      setFormData((prev) => ({ ...prev, paymentMethod: ids[0] }));
+    const next = ids[0] ?? "";
+    if (!ids.includes(formData.paymentMethod) && formData.paymentMethod !== next) {
+      setFormData((prev) => ({ ...prev, paymentMethod: next }));
     }
   }, [availableKey, formData.paymentMethod]);
 
@@ -642,7 +653,10 @@ const Checkout: React.FC = () => {
       // بوابة دفع (MIS Pay): لا يُكتب أي طلب هنا. الخادم يحفظ مسوّدة في
       // pending_payments وينشئ الطلب بعد تأكيد الدفع من المزوّد فقط —
       // فلا رسالة تأكيد ولا خصم مخزون لسلّة قد لا تُدفع.
-      if (isGatewayId(formData.paymentMethod)) {
+      if (
+        isGatewayId(formData.paymentMethod) &&
+        isGatewayMethod(formData.paymentMethod)
+      ) {
         const { redirectUrl, orderRef } = await createGatewayCheckout({
           gateway: formData.paymentMethod,
           // للتحقق فقط: الخادم يعيد حساب الأسعار من مستندات المنتجات
@@ -672,6 +686,18 @@ const Checkout: React.FC = () => {
           "pendingGatewayPayment",
           JSON.stringify({ gateway: formData.paymentMethod, orderRef }),
         );
+        if (formData.paymentMethod === "emkan") {
+          // واجهة إمكان لا تقبل رابط عودة، فقد لا تُعيد العميل إلينا. نجعل زر
+          // الرجوع في المتصفّح يفتح صفحة تأكيد الدفع بدل صفحة الدفع القديمة.
+          window.history.replaceState(
+            null,
+            "",
+            `/payment/return/emkan?ref=${encodeURIComponent(orderRef)}`,
+          );
+          window.addEventListener("pageshow", (event) => {
+            if (event.persisted) window.location.reload();
+          });
+        }
         window.location.assign(redirectUrl);
         return;
       }
@@ -729,101 +755,6 @@ const Checkout: React.FC = () => {
       setLoading(false);
     }
   };
-
-  // التعامل مع نجاح الدفع بالبطاقة
-  const handleCardPaymentSuccess = async (captureData: {
-    paypalOrderId: string;
-    captureId: string;
-    status: string;
-  }) => {
-    if (!user) {
-      navigate("/login");
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      // التحقق من توفر المخزون
-      const { products } = useStore.getState();
-      const stockErrors: string[] = [];
-      for (const item of cart) {
-        const currentProduct = products.find((p) => p.id === item.product.id);
-        if (currentProduct && currentProduct.stock < item.quantity) {
-          stockErrors.push(
-            `${item.product.name}: متوفر ${currentProduct.stock} فقط (طلبت ${item.quantity})`,
-          );
-        }
-      }
-      if (stockErrors.length > 0) {
-        showToast(
-          "بعض المنتجات غير متوفرة بالكمية المطلوبة:\n" +
-            stockErrors.join("\n"),
-          "error"
-        );
-        setLoading(false);
-        return;
-      }
-
-      const orderData = {
-        userId: user.id,
-        customer: formData.fullName,
-        email: user.email,
-        phone: formData.phone,
-        items: cart.map((item) => ({
-          productId: item.product.id,
-          name: item.product.name,
-          quantity: item.quantity,
-          price: item.product.price,
-          image: item.product.images[0] || "",
-        })),
-        total: total,
-        subtotal: subtotal,
-        shippingCost: shipping,
-        status: "pending" as const,
-        paymentMethod: "card",
-        paymentStatus: "paid" as const,
-        paypalOrderId: captureData.paypalOrderId,
-        paypalCaptureId: captureData.captureId,
-        paidAt: new Date(),
-        fulfillment: "pickup" as const,
-        shippingAddress: PICKUP_ADDRESS_LINE,
-        address: pickupAddress(formData.fullName, formData.phone),
-        notes: formData.notes,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-
-      // المخزون يُخصم على الخادم داخل onOrderCreated (معاملة ذرية)
-      const newOrderId = await addOrder(orderData);
-
-      setOrderPlaced(true);
-      clearCart();
-      setStep(3);
-      navigate(`/order-confirmation/${newOrderId}`, { replace: true });
-    } catch (error) {
-      console.error("Error creating order after card payment:", error);
-      showToast(
-        "تم الدفع بنجاح ولكن حدث خطأ في حفظ الطلب. يرجى التواصل معنا.",
-        "error"
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // التعامل مع خطأ الدفع بالبطاقة
-  const handleCardPaymentError = (error: string) => {
-    console.error("Card payment error:", error);
-    showToast(`خطأ في الدفع: ${error}`, "error");
-  };
-
-  // تهيئة معرف الطلب للدفع بالبطاقة
-  useEffect(() => {
-    if (step === 2 && formData.paymentMethod === "card" && !pendingOrderId) {
-      setPendingOrderId(generateOrderId());
-    }
-  }, [step, formData.paymentMethod, pendingOrderId]);
 
   // صفحة تسجيل الدخول إذا لم يكن هناك مستخدم
   if (!user) {
@@ -1018,9 +949,6 @@ const Checkout: React.FC = () => {
                                   {method.id === "bank" && (
                                     <span>تحويل إلى الحساب البنكي</span>
                                   )}
-                                  {method.id === "card" && (
-                                    <span>Visa, Mastercard, Mada</span>
-                                  )}
                                   {method.id === "tamara" && (
                                     <span>اشترِ الآن وادفع لاحقاً على 3 دفعات بدون فوائد</span>
                                   )}
@@ -1028,7 +956,12 @@ const Checkout: React.FC = () => {
                                     <span>اشترِ الآن وادفع لاحقاً على 4 دفعات بدون فوائد</span>
                                   )}
                                   {(method.id === "emkan" || isGatewayId(method.id)) && (
-                                    <span>{paymentMethodDescription(method.id)}</span>
+                                    <span>
+                                      {paymentMethodDescription(
+                                        method.id,
+                                        isGatewayMethod(method.id),
+                                      )}
+                                    </span>
                                   )}
                                 </div>
                               </div>
@@ -1036,7 +969,13 @@ const Checkout: React.FC = () => {
                           ))}
                       </div>
 
-                      {formData.paymentMethod === "emkan" && (
+                      {availableMethods.length === 0 && (
+                        <p className="gateway-note">
+                          لا توجد طريقة دفع متاحة حالياً. يرجى التواصل مع المتجر.
+                        </p>
+                      )}
+
+                      {formData.paymentMethod === "emkan" && !emkanApiActive && (
                         <div className="emkan-details">
                           <div className="emkan-info">
                             <div className="emkan-installments">
@@ -1054,11 +993,13 @@ const Checkout: React.FC = () => {
                         </div>
                       )}
 
-                      {isGatewayId(formData.paymentMethod) && (
+                      {isGatewayMethod(formData.paymentMethod) && (
                         <p className="gateway-note">
                           ستنتقل إلى صفحة الدفع الآمنة لدى{" "}
                           {availableMethods.find((m) => m.id === formData.paymentMethod)?.name}
-                          {" "}لإكمال الدفع، ثم تعود إلى المتجر تلقائياً.
+                          {formData.paymentMethod === "emkan"
+                            ? " لإكمال الدفع. يُسجّل طلبك في المتجر خلال دقائق من اكتمال الدفع."
+                            : " لإكمال الدفع، ثم تعود إلى المتجر تلقائياً."}
                         </p>
                       )}
 
@@ -1079,21 +1020,6 @@ const Checkout: React.FC = () => {
                             يرجى إرسال إيصال التحويل عبر الواتساب
                           </p>
                         </div>
-                      )}
-
-                      {formData.paymentMethod === "card" && pendingOrderId && (
-                        <PayPalCardForm
-                          amount={total}
-                          currency="SAR"
-                          orderId={pendingOrderId}
-                          items={cart.map((item) => ({
-                            productId: item.product.id,
-                            quantity: item.quantity,
-                          }))}
-                          onSuccess={handleCardPaymentSuccess}
-                          onError={handleCardPaymentError}
-                          onProcessing={setCardProcessing}
-                        />
                       )}
 
                       {formData.paymentMethod === "tamara" && (
@@ -1196,11 +1122,11 @@ const Checkout: React.FC = () => {
                     <button
                       className="btn btn-outline"
                       onClick={() => setStep(1)}
-                      disabled={cardProcessing || tamaraProcessing || tabbyProcessing}
+                      disabled={tamaraProcessing || tabbyProcessing}
                     >
                       السابق
                     </button>
-                    {formData.paymentMethod !== "card" && formData.paymentMethod !== "tamara" && formData.paymentMethod !== "tabby" && (
+                    {formData.paymentMethod !== "" && formData.paymentMethod !== "tamara" && formData.paymentMethod !== "tabby" && (
                       <button
                         className="btn btn-primary"
                         onClick={handleSubmitOrder}
@@ -1210,9 +1136,9 @@ const Checkout: React.FC = () => {
                           <>
                           جاري إرسال الطلب...
                         </>
-                      ) : formData.paymentMethod === "emkan" ? (
+                      ) : formData.paymentMethod === "emkan" && !emkanApiActive ? (
                         `تأكيد الطلب (قيد الانتظار) - ${formatPrice(total)}`
-                      ) : isGatewayId(formData.paymentMethod) ? (
+                      ) : isGatewayMethod(formData.paymentMethod) ? (
                         `المتابعة إلى الدفع - ${formatPrice(total)}`
                       ) : (
                         `تأكيد الطلب - ${formatPrice(total)}`
