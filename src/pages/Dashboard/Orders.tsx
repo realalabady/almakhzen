@@ -127,7 +127,7 @@ const Orders: React.FC = () => {
       o.customer || "عميل",
       o.email,
       o.total,
-      paymentMethodLabel(o.paymentMethod),
+      paymentMethodLabel(o.paymentMethod, o.gatewaySubMethod),
       statusLabels[o.status] || o.status,
       formatDate(o.createdAt),
     ]);
@@ -318,7 +318,7 @@ const Orders: React.FC = () => {
                           <strong>{formatPrice(order.total)} ر.س</strong>
                         </td>
                         <td>
-                          {paymentMethodLabel(order.paymentMethod)}
+                          {paymentMethodLabel(order.paymentMethod, order.gatewaySubMethod)}
                         </td>
                         <td>
                           {order.paymentStatus === "paid" ? (

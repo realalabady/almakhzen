@@ -357,6 +357,14 @@ export function buildPaymentGatewayFunctions(deps: GatewayApiDeps) {
       const uid = context.auth.uid;
       const adapter = requireAdapter(data?.gateway);
 
+      const subMethod = asString(data?.subMethod);
+      if (subMethod && !adapter.subMethods?.includes(subMethod)) {
+        throw new functions.https.HttpsError(
+          "invalid-argument",
+          "طريقة الدفع غير معروفة.",
+        );
+      }
+
       // ===== التسعير على الخادم =====
       // الأسعار والأسماء تُقرأ من مستندات المنتجات؛ ما يُرسله المتصفّح
       // يُستخدم للتحقق فقط، والمبلغ الذي تراه البوابة هو مبلغ الخادم.
@@ -498,6 +506,7 @@ export function buildPaymentGatewayFunctions(deps: GatewayApiDeps) {
         storeId,
         userId: uid,
         gateway: adapter.id,
+        ...(subMethod ? { subMethod } : {}),
         environment,
         status: "CREATED",
         amount: pricing.total,
@@ -543,6 +552,7 @@ export function buildPaymentGatewayFunctions(deps: GatewayApiDeps) {
               building:
                 fulfillment === "pickup" ? "" : draft.address.building,
             },
+            ...(subMethod ? { subMethod } : {}),
             returnUrl: returnBase,
             cancelUrl: `${returnBase}&outcome=cancel`,
             failureUrl: `${returnBase}&outcome=failure`,

@@ -17,6 +17,10 @@
  *   publicKey       pk_test_… / pk_live_…   (عام بالتصميم، يذهب في رابط الدفع §5.7)
  *   apiKey          JWT طويل                 (سرّي — للاستعلام فقط)
  *   integrationIds  "37591, 37590"           (معرّف لكل طريقة دفع في لوحة Paymob)
+ *   tamaraIntegrationId  "37579"             (اختياري — خيار تمارا المستقلّ)
+ *
+ * تمارا لا تظهر في صفحة Paymob إلا إذا كانت المعرّف الوحيد في النيّة (§5.1)،
+ * فتُعرض خياراً مستقلاً في متجرنا وتُرسل وحدها، وتُستبعد من قائمة البقية.
  *
  * الاسترداد: من لوحة Paymob فقط (§3.5) — لا refund() هنا عمداً.
  */
@@ -36,7 +40,7 @@ import type {
   GatewayStatusResult,
   TestConnectionResult,
 } from "./gatewayTypes";
-import { GatewayAuthError } from "./gatewayTypes";
+import { GatewayAuthError, GatewayDeclinedError } from "./gatewayTypes";
 
 /** حساب سعودي: نفس المضيف للتجربة والإنتاج، والبادئة تحدّد الوضع (§3.1). */
 const API_HOST = "https://ksa.paymob.com";
@@ -108,6 +112,26 @@ export function keyMatchesEnvironment(
   return environment === "production" ? isLive : isTest;
 }
 
+/** معرّفات صفحة الدفع العادية: القائمة كلها ما عدا معرّف تمارا المستقلّ. */
+export function mainIntegrationIds(creds: GatewayCredentials): (number | string)[] {
+  const [tamara] = parseIntegrationIds(creds.tamaraIntegrationId);
+  return parseIntegrationIds(creds.integrationIds).filter((id) => id !== tamara);
+}
+
+/** المعرّفات التي تُرسل لهذه العملية. */
+export function paymentMethodsFor(
+  creds: GatewayCredentials,
+  subMethod?: string,
+): (number | string)[] {
+  if (subMethod !== "tamara") return mainIntegrationIds(creds);
+  const ids = parseIntegrationIds(creds.tamaraIntegrationId);
+  if (ids.length !== 1) {
+    // ليست مشكلة مفاتيح: لا نُنزّل بوابة البطاقات بسببها.
+    throw new GatewayDeclinedError("الدفع عبر تمارا غير متاح حالياً. اختر طريقة أخرى.");
+  }
+  return ids;
+}
+
 /** فحوص محلية قبل أي نداء شبكي. يُرجع رسالة عربية أو null. */
 export function validatePaymobCredentials(
   creds: GatewayCredentials,
@@ -126,6 +150,12 @@ export function validatePaymobCredentials(
   }
   if (parseIntegrationIds(creds.integrationIds).length === 0) {
     return "أدخل معرّف تكامل (Integration ID) واحداً على الأقل.";
+  }
+  if (parseIntegrationIds(creds.tamaraIntegrationId).length > 1) {
+    return "أدخل معرّفاً واحداً فقط في حقل تمارا.";
+  }
+  if (mainIntegrationIds(creds).length === 0) {
+    return "معرّف تمارا هو الوحيد في قائمة المعرّفات. أضف معرّف البطاقة إلى القائمة، أو أفرغ حقل تمارا.";
   }
   return null;
 }
@@ -214,6 +244,8 @@ export const paymobAdapter: GatewayAdapter = {
     "apiKey",
     "integrationIds",
   ] as const,
+  optionalCredentials: ["tamaraIntegrationId"] as const,
+  subMethods: ["tamara"] as const,
 
   validateCredentials: validatePaymobCredentials,
 
@@ -278,13 +310,14 @@ export const paymobAdapter: GatewayAdapter = {
       }
     }
 
-    const ids = parseIntegrationIds(creds.integrationIds);
+    const count =
+      mainIntegrationIds(creds).length + (creds.tamaraIntegrationId ? 1 : 0);
     return {
       success: true,
       message:
         `تم الاتصال بـ Paymob بنجاح (${
           ctx.environment === "production" ? "الإنتاج" : "التجربة"
-        }، ${ids.length} طريقة دفع). ` +
+        }، ${count} طريقة دفع). ` +
         "افتح صفحة الدفع مرة للتأكد من ظهور كل الطرق.",
     };
   },
@@ -305,7 +338,7 @@ export const paymobAdapter: GatewayAdapter = {
       {
         amount: toCents(input.amount),
         currency: input.currency || "SAR",
-        payment_methods: parseIntegrationIds(creds.integrationIds),
+        payment_methods: paymentMethodsFor(creds, input.subMethod),
         billing_data: {
           first_name: first,
           last_name: last,

@@ -1,0 +1,89 @@
+/* فوق الترويسة (101) وتحت التنبيهات (9999) وتحدّي reCAPTCHA */
+.signin-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(16, 21, 28, 0.3);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  backdrop-filter: blur(10px) saturate(130%);
+  animation: signin-fade 250ms ease-out both;
+}
+
+/* margin: auto بدل التوسيط بـ align-items: الشاشة القصيرة (لوحة المفاتيح
+   مفتوحة) تبقى قابلة للتمرير حتى أعلى البطاقة. */
+.signin-modal {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+  animation: signin-rise 500ms var(--ease) both;
+}
+
+.signin-modal .login-box {
+  padding: 44px 36px 32px;
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.5),
+    0 40px 80px -20px rgba(16, 21, 28, 0.5);
+}
+
+.signin-modal .login-header {
+  margin-bottom: 26px;
+}
+
+.signin-modal .login-header h1 {
+  font-size: 24px;
+}
+
+.signin-modal .login-footer,
+.signin-modal .auth-actions {
+  margin-top: 18px;
+}
+
+.signin-close {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--ink-soft);
+  transition:
+    background-color 180ms var(--ease),
+    color 180ms var(--ease);
+}
+
+.signin-close:hover {
+  background: var(--ivory);
+  color: var(--ink);
+}
+
+@keyframes signin-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes signin-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+
+@media (max-width: 576px) {
+  .signin-overlay {
+    padding: 16px;
+  }
+
+  .signin-modal .login-box {
+    padding: 44px 20px 24px;
+  }
+}

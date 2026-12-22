@@ -682,29 +682,6 @@
   gap: 0.5rem;
 }
 
-/* Login Required */
-.login-required {
-  text-align: center;
-  padding: 3rem;
-  background: white;
-  border-radius: 12px;
-  box-shadow: var(--shadow);
-}
-
-.login-required svg {
-  color: var(--warning);
-  margin-bottom: 1rem;
-}
-
-.login-required h2 {
-  margin-bottom: 0.5rem;
-}
-
-.login-required p {
-  color: var(--gray);
-  margin-bottom: 1.5rem;
-}
-
 /* Spinner */
 .spinner {
   animation: spin 1s linear infinite;

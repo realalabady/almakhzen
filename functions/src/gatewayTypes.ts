@@ -51,6 +51,11 @@ export interface CreateCheckoutInput {
     street: string;
     building?: string;
   };
+  /**
+   * طريقة بعينها داخل بوابة وسيطة ("tamara" عبر Paymob). تُملأ من قائمة
+   * subMethods في المحوّل فقط، لا من نصّ العميل مباشرة.
+   */
+  subMethod?: string;
   returnUrl: string;
   cancelUrl: string;
   failureUrl: string;
@@ -102,6 +107,8 @@ export interface GatewayAdapter {
   requiredCredentials: readonly string[];
   /** حقول قد تبقى فارغة: تُحمَّل وتُعرض إن وُجدت، ويمكن تفريغها من اللوحة */
   optionalCredentials?: readonly string[];
+  /** طرق تُعرض للعميل كخيار مستقلّ وتمرّ عبر هذه البوابة */
+  subMethods?: readonly string[];
   minAmountSAR?: number;
   maxAmountSAR?: number;
   /**

@@ -248,6 +248,12 @@ async function syncPublicStatus(opts) {
     if (data.environment !== undefined || credentialFields.length > 0) {
         patch.environment = resolveEnvironment(data, credentialFields);
     }
+    if (gatewayId === "paymob") {
+        const creds = (data.credentials || {});
+        patch.tamara =
+            typeof creds.tamaraIntegrationId === "string" &&
+                creds.tamaraIntegrationId.trim() !== "";
+    }
     if (typeof minAmountSAR === "number") {
         patch.minAmountSAR = minAmountSAR;
     }

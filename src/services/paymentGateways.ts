@@ -82,6 +82,8 @@ export async function setGatewayEnabled(
 
 export interface CreateGatewayCheckoutRequest {
   gateway: GatewayId;
+  /** طريقة بعينها داخل البوابة، مثل "tamara" عبر Paymob */
+  subMethod?: "tamara";
   /** للتحقق فقط: الخادم يعيد حساب الأسعار من مستندات المنتجات */
   items: { productId: string; quantity: number }[];
   total: number;

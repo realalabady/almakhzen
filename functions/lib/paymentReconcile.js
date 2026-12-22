@@ -160,7 +160,7 @@ async function reconcileGatewayPayment(storeId, orderRef) {
                 gatewayRef: orderRef,
                 gatewayProviderRef: pending.providerRef || null,
                 gatewayStatusCode: status.providerCode || null,
-                gatewaySubMethod: status.subMethod || null,
+                gatewaySubMethod: status.subMethod || pending.subMethod || null,
                 ...(stockShortfall ? { stockShortfall: true } : {}),
                 createdAt: firestore_1.FieldValue.serverTimestamp(),
                 updatedAt: firestore_1.FieldValue.serverTimestamp(),

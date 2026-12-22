@@ -35,6 +35,8 @@ export interface PublicGatewayStatusPatch {
   environment?: GatewayEnvironment;
   minAmountSAR?: number | null;
   lastVerifiedAt?: FieldValue | Timestamp;
+  /** Paymob فقط: هل أُدخل معرّف تمارا، فتظهر خياراً مستقلاً؟ */
+  tamara?: boolean;
 }
 
 export class GatewayConfigError extends Error {}
@@ -322,6 +324,13 @@ export async function syncPublicStatus(opts: {
   // بالحقول المطلوبة لا يُخمَّن له شيء، فتبقى القيمة السابقة كما هي.
   if (data.environment !== undefined || credentialFields.length > 0) {
     patch.environment = resolveEnvironment(data, credentialFields);
+  }
+
+  if (gatewayId === "paymob") {
+    const creds = (data.credentials || {}) as Record<string, unknown>;
+    patch.tamara =
+      typeof creds.tamaraIntegrationId === "string" &&
+      creds.tamaraIntegrationId.trim() !== "";
   }
 
   if (typeof minAmountSAR === "number") {

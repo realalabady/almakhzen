@@ -279,8 +279,18 @@ export const PAYMENT_GATEWAYS: readonly GatewayDescriptor[] = [
         secret: false,
         help:
           "معرّف لكل طريقة دفع من Settings ← Payment Integrations، مفصولة بفواصل. " +
-          "تمارا لا تظهر في صفحة Paymob إلا إذا كانت المعرّف الوحيد، وتمارا وتابي " +
-          "مفعّلتان مباشرة في المتجر — الأفضل إدخال البطاقة و Apple Pay فقط.",
+          "معرّف تمارا يوضع في الحقل التالي وليس هنا.",
+      },
+      {
+        key: "tamaraIntegrationId",
+        label: "معرّف تكامل تمارا (Tamara Integration ID)",
+        placeholder: "40595",
+        kind: "text",
+        required: false,
+        secret: false,
+        help:
+          "يُظهر تمارا خياراً مستقلاً في صفحة الدفع. صفحة Paymob تُخفي تمارا " +
+          "إذا أُرسلت مع طرق أخرى، لذلك تُرسل وحدها.",
       },
       ENVIRONMENT_FIELD,
     ],
@@ -411,11 +421,19 @@ export const MANUAL_METHOD_IDS = ["cash", "bank", "emkan"] as const;
  */
 export const HIDDEN_METHOD_IDS: readonly string[] = ["card"];
 
+/**
+ * تمارا عبر Paymob: خيار في الـ checkout فقط، لا بوابة مستقلّة. الطلب يُحفظ
+ * ببوابة "paymob" و gatewaySubMethod = "tamara". المعرّف مختلف عن "tamara"
+ * لأن ذاك هو التكامل المباشر القديم، وله مسار دفع آخر.
+ */
+export const PAYMOB_TAMARA_ID = "paymob_tamara";
+
 /** أوصاف الطرق اليدوية في صف طريقة الدفع (كانت ثلاثية شرطية داخل Checkout). */
 const MANUAL_METHOD_DESCRIPTIONS: Record<string, string> = {
   cash: "ادفع نقداً عند وصول الطلب",
   bank: "حوّل المبلغ إلى حساب المتجر ثم أرسل الإيصال",
   emkan: "تقسيط عبر إمكان — يتواصل معك فريق المتجر لإكمال الإجراء",
+  [PAYMOB_TAMARA_ID]: "قسّم فاتورتك مع تمارا",
 };
 
 /** أيقونات الطرق اليدوية (نفس ما يُرسم اليوم في الـ checkout). */
@@ -442,6 +460,10 @@ const MANUAL_METHOD_LABELS: Record<string, string> = {
  */
 const MANUAL_METHOD_LOGOS: Record<string, { src: string; alt: string }> = {
   emkan: { src: "/images/payment/emkan.png", alt: "إمكان Emkan" },
+  [PAYMOB_TAMARA_ID]: {
+    src: "https://cdn.tamara.co/assets/svg/tamara-logo-badge-ar.svg",
+    alt: "تمارا Tamara",
+  },
 };
 
 /** شعار أي طريقة دفع (بوابة أو يدوية)، أو null → الأيقونة. */
@@ -458,8 +480,14 @@ export function paymentMethodLogo(
  * يُستخدم في لوحة التحكم (الجدول، النافذة، تصدير CSV) بدل الثلاثيات الشرطية
  * التي كانت تُسمّي أي معرّف غير معروف "بطاقة ائتمان".
  */
-export function paymentMethodLabel(id: string | undefined): string {
+export function paymentMethodLabel(
+  id: string | undefined,
+  subMethod?: string | null,
+): string {
   if (!id) return "غير محدد";
+  if (subMethod && MANUAL_METHOD_LABELS[subMethod]) {
+    return `${MANUAL_METHOD_LABELS[subMethod]} (${GATEWAY_BY_ID[id]?.name ?? id})`;
+  }
   return GATEWAY_BY_ID[id]?.name ?? MANUAL_METHOD_LABELS[id] ?? id;
 }
 
@@ -472,9 +500,9 @@ export function paymentMethodDescription(
   viaGateway: boolean,
 ): string {
   return (
-    (viaGateway
-      ? GATEWAY_BY_ID[id]?.description
-      : MANUAL_METHOD_DESCRIPTIONS[id]) ?? ""
+    (viaGateway ? GATEWAY_BY_ID[id]?.description : undefined) ??
+    MANUAL_METHOD_DESCRIPTIONS[id] ??
+    ""
   );
 }
 
@@ -495,6 +523,8 @@ export interface PublicGatewayStatus {
   minAmountSAR?: number;
   /** Firestore Timestamp عند القراءة الخام، Date بعد التحويل */
   lastVerifiedAt?: unknown;
+  /** Paymob فقط: معرّف تمارا مضبوط، فتظهر خياراً مستقلاً */
+  tamara?: boolean;
 }
 
 export type PublicGatewayStatusMap = Partial<

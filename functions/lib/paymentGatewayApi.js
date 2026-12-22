@@ -316,13 +316,17 @@ function buildPaymentGatewayFunctions(deps) {
     });
     // ==================== إنشاء عملية دفع ====================
     const paymentGatewayCreateCheckout = functions.https.onCall(async (data, context) => {
-        var _a, _b, _c;
+        var _a, _b, _c, _d;
         const storeId = await requireStoreId(data);
         if (!context.auth) {
             throw new functions.https.HttpsError("unauthenticated", "يجب تسجيل الدخول لإتمام الدفع");
         }
         const uid = context.auth.uid;
         const adapter = (0, gatewayRegistry_1.requireAdapter)(data === null || data === void 0 ? void 0 : data.gateway);
+        const subMethod = asString(data === null || data === void 0 ? void 0 : data.subMethod);
+        if (subMethod && !((_a = adapter.subMethods) === null || _a === void 0 ? void 0 : _a.includes(subMethod))) {
+            throw new functions.https.HttpsError("invalid-argument", "طريقة الدفع غير معروفة.");
+        }
         // ===== التسعير على الخادم =====
         // الأسعار والأسماء تُقرأ من مستندات المنتجات؛ ما يُرسله المتصفّح
         // يُستخدم للتحقق فقط، والمبلغ الذي تراه البوابة هو مبلغ الخادم.
@@ -345,9 +349,9 @@ function buildPaymentGatewayFunctions(deps) {
         // الاستلام من الفرع يُفرغ عنوان العميل، والبوابات ترفض عنواناً فارغاً.
         // نرسل عنوان المتجر لأنه موضع التسليم الحقيقي.
         const storeSettingsSnap = await (0, storePaths_1.settingsRef)(storeId, "store").get();
-        const storeBlock = (((_a = storeSettingsSnap.data()) === null || _a === void 0 ? void 0 : _a.store) || {});
+        const storeBlock = (((_b = storeSettingsSnap.data()) === null || _b === void 0 ? void 0 : _b.store) || {});
         // الهوية النظامية للفاتورة، من نفس القراءة — لا استعلام إضافي.
-        const businessBlock = (((_b = storeSettingsSnap.data()) === null || _b === void 0 ? void 0 : _b.business) || {});
+        const businessBlock = (((_c = storeSettingsSnap.data()) === null || _c === void 0 ? void 0 : _c.business) || {});
         const pickupAddress = resolvePickupAddress(asString(storeBlock.storeAddress), asString(storeBlock.storeName));
         const gatewayAddress = fulfillment === "pickup"
             ? pickupAddress
@@ -362,7 +366,7 @@ function buildPaymentGatewayFunctions(deps) {
         const draft = {
             userId: uid,
             customer: customerName,
-            email: asString(data === null || data === void 0 ? void 0 : data.email) || realTokenEmail((_c = context.auth.token) === null || _c === void 0 ? void 0 : _c.email),
+            email: asString(data === null || data === void 0 ? void 0 : data.email) || realTokenEmail((_d = context.auth.token) === null || _d === void 0 ? void 0 : _d.email),
             phone: mobile,
             items: pricing.items.map((item) => ({
                 productId: item.productId,
@@ -426,6 +430,7 @@ function buildPaymentGatewayFunctions(deps) {
             storeId,
             userId: uid,
             gateway: adapter.id,
+            ...(subMethod ? { subMethod } : {}),
             environment,
             status: "CREATED",
             amount: pricing.total,
@@ -466,6 +471,7 @@ function buildPaymentGatewayFunctions(deps) {
                     street: gatewayAddress.street,
                     building: fulfillment === "pickup" ? "" : draft.address.building,
                 },
+                ...(subMethod ? { subMethod } : {}),
                 returnUrl: returnBase,
                 cancelUrl: `${returnBase}&outcome=cancel`,
                 failureUrl: `${returnBase}&outcome=failure`,

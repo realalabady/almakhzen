@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { useStore } from "../../store/useStore";
 import {
@@ -10,12 +10,14 @@ import { createTamaraCheckout, authorizeTamaraOrder } from "../../services/tamar
 import { createTabbyCheckout, captureTabbyPayment } from "../../services/tabby";
 import Header from "../../components/Header/Header";
 import Footer from "../../components/Footer/Footer";
+import SignInModal from "../../components/SignInModal/SignInModal";
 import { useToast } from "../../components/Toast/Toast";
 import { PICKUP_LOCATION, OFFLINE_PAYMENT_METHODS } from "../../config/pickup";
 import PaymentMethodMedia from "../../components/PaymentMethodMedia/PaymentMethodMedia";
 import {
   HIDDEN_METHOD_IDS,
   PAYMENT_GATEWAYS,
+  PAYMOB_TAMARA_ID,
   isGatewayId,
   paymentMethodDescription,
 } from "../../constants/paymentGateways";
@@ -91,6 +93,11 @@ const Checkout: React.FC = () => {
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  const closeSignIn = useCallback(
+    () => navigate("/cart", { replace: true }),
+    [navigate],
+  );
+
   // جلب الإعدادات من Firestore
   useEffect(() => {
     const fetchSettings = async () => {
@@ -147,18 +154,28 @@ const Checkout: React.FC = () => {
   // حدودها: الحدود من إمكان نفسها، فالرابط اليدوي لن يتجاوزها.
   const emkanApiActive =
     !!gatewayStatus.emkan?.connected && gatewayStatus.emkan.enabled !== false;
+  // تمارا عبر Paymob: خيار مستقلّ لأن صفحة Paymob تُخفيها بجانب البطاقة.
+  // تحلّ محلّ تمارا المباشرة حتى لا يظهر خياران بالاسم نفسه.
+  const paymobTamaraActive =
+    !!gatewayStatus.paymob?.tamara &&
+    gatewayMethods.some((m) => m.id === "paymob");
   const availableMethods: PaymentMethod[] = [
     ...paymentMethods.filter(
       (m) =>
         m.enabled &&
         !HIDDEN_METHOD_IDS.includes(m.id) &&
-        !(m.id === "emkan" && emkanApiActive),
+        !(m.id === "emkan" && emkanApiActive) &&
+        !(m.id === "tamara" && paymobTamaraActive),
     ),
     ...gatewayMethods,
+    ...(paymobTamaraActive
+      ? [{ id: PAYMOB_TAMARA_ID, name: "تمارا", enabled: true }]
+      : []),
   ];
   /** هل تعمل هذه الطريقة كبوابة الآن؟ إمكان بلا API طريقة يدوية. */
   const isGatewayMethod = (id: string): boolean =>
-    isGatewayId(id) && (id !== "emkan" || emkanApiActive);
+    id === PAYMOB_TAMARA_ID ||
+    (isGatewayId(id) && (id !== "emkan" || emkanApiActive));
   const availableKey = availableMethods.map((m) => m.id).join(",");
 
   // ضمان أن طريقة الدفع المختارة متاحة؛ وإن اختفت (بوابة فُصلت أو نزل
@@ -650,12 +667,12 @@ const Checkout: React.FC = () => {
       // بوابة دفع (MIS Pay): لا يُكتب أي طلب هنا. الخادم يحفظ مسوّدة في
       // pending_payments وينشئ الطلب بعد تأكيد الدفع من المزوّد فقط —
       // فلا رسالة تأكيد ولا خصم مخزون لسلّة قد لا تُدفع.
-      if (
-        isGatewayId(formData.paymentMethod) &&
-        isGatewayMethod(formData.paymentMethod)
-      ) {
+      const viaPaymobTamara = formData.paymentMethod === PAYMOB_TAMARA_ID;
+      const gatewayId = viaPaymobTamara ? "paymob" : formData.paymentMethod;
+      if (isGatewayId(gatewayId) && isGatewayMethod(formData.paymentMethod)) {
         const { redirectUrl, orderRef } = await createGatewayCheckout({
-          gateway: formData.paymentMethod,
+          gateway: gatewayId,
+          ...(viaPaymobTamara ? { subMethod: "tamara" as const } : {}),
           // للتحقق فقط: الخادم يعيد حساب الأسعار من مستندات المنتجات
           items: cart.map((item) => ({
             productId: item.product.id,
@@ -681,7 +698,7 @@ const Checkout: React.FC = () => {
         // بعد تأكيد الدفع.
         sessionStorage.setItem(
           "pendingGatewayPayment",
-          JSON.stringify({ gateway: formData.paymentMethod, orderRef }),
+          JSON.stringify({ gateway: gatewayId, orderRef }),
         );
         if (formData.paymentMethod === "emkan") {
           // واجهة إمكان لا تقبل رابط عودة، فقد لا تُعيد العميل إلينا. نجعل زر
@@ -754,35 +771,12 @@ const Checkout: React.FC = () => {
   };
 
   // لا طلب بلا رقم موثّق: زائر لم يدخل، أو جلسة قديمة (بريد/Google) بلا رقم.
-  if (!user || !phone) {
-    return (
-      <>
-        <Header />
-        <div className="checkout-page">
-          <div className="container">
-            <div className="login-required">
-              <h2>{user ? "وثّق رقم جوالك أولاً" : "يجب تسجيل الدخول أولاً"}</h2>
-              <p>
-                {user
-                  ? "نرسل لك رمز تحقق برسالة نصية لمرة واحدة"
-                  : "قم بتسجيل الدخول لإتمام عملية الشراء"}
-              </p>
-              <Link
-                to="/login?redirect=/checkout"
-                className="btn btn-primary btn-lg"
-              >
-                {user ? "توثيق الرقم" : "تسجيل الدخول"}
-              </Link>
-            </div>
-          </div>
-        </div>
-        <Footer />
-      </>
-    );
-  }
+  // الصفحة تبقى ظاهرة مموّهة خلف نافذة الدخول، ومعطّلة حتى يكتمل.
+  const needsSignIn = !user || !phone;
 
   return (
     <>
+      <div inert={needsSignIn}>
       <Header />
       <div className="checkout-page">
         <div className="container">
@@ -909,7 +903,7 @@ const Checkout: React.FC = () => {
                                 }
                               />
                               <div className="option-content">
-                                {(method.id === "emkan" || isGatewayId(method.id)) && (
+                                {(method.id === "emkan" || isGatewayMethod(method.id)) && (
                                   <PaymentMethodMedia methodId={method.id} />
                                 )}
                                 {method.id === "tamara" && (
@@ -937,7 +931,7 @@ const Checkout: React.FC = () => {
                                   {method.id === "tabby" && (
                                     <span>اشترِ الآن وادفع لاحقاً على 4 دفعات بدون فوائد</span>
                                   )}
-                                  {(method.id === "emkan" || isGatewayId(method.id)) && (
+                                  {(method.id === "emkan" || isGatewayMethod(method.id)) && (
                                     <span>
                                       {paymentMethodDescription(
                                         method.id,
@@ -1218,6 +1212,13 @@ const Checkout: React.FC = () => {
         </div>
       </div>
       <Footer />
+      </div>
+      {needsSignIn && (
+        <SignInModal
+          title={user ? "وثّق رقم جوالك أولاً" : "سجّل دخولك لإتمام الطلب"}
+          onClose={closeSignIn}
+        />
+      )}
     </>
   );
 };
