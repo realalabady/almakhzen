@@ -43,6 +43,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GatewayConfigError = void 0;
 exports.resolveStorefrontUrlOrFail = resolveStorefrontUrlOrFail;
+exports.realTokenEmail = realTokenEmail;
 exports.fallbackGatewayEmail = fallbackGatewayEmail;
 exports.normalizeSaudiMobile = normalizeSaudiMobile;
 exports.resolvePickupAddress = resolvePickupAddress;
@@ -92,6 +93,13 @@ function resolveStorefrontUrlOrFail(ctx) {
     catch (error) {
         toHttpsError(error, "تعذّر بدء عملية الدفع. حاول مرة أخرى.");
     }
+}
+// اسم دخول الأدمن بكلمة المرور (src/services/adminPassword.ts) يصل في الرمز
+// كأنه بريد، وليس صندوقاً حقيقياً: لا يُحفظ في الطلب ولا تُرسل إليه رسائل.
+const ADMIN_LOGIN_EMAIL_DOMAIN = "@admin.alma5zen.com";
+/** بريد العميل الحقيقي من رمز الدخول، أو نص فارغ. */
+function realTokenEmail(email) {
+    return email && !email.endsWith(ADMIN_LOGIN_EMAIL_DOMAIN) ? email : "";
 }
 /** بريد بديل على نطاق المتجر للبوابات التي ترفض حقل بريد فارغاً. */
 function fallbackGatewayEmail(storefrontUrl) {
@@ -354,7 +362,7 @@ function buildPaymentGatewayFunctions(deps) {
         const draft = {
             userId: uid,
             customer: customerName,
-            email: asString(data === null || data === void 0 ? void 0 : data.email) || ((_c = context.auth.token) === null || _c === void 0 ? void 0 : _c.email) || "",
+            email: asString(data === null || data === void 0 ? void 0 : data.email) || realTokenEmail((_c = context.auth.token) === null || _c === void 0 ? void 0 : _c.email),
             phone: mobile,
             items: pricing.items.map((item) => ({
                 productId: item.productId,

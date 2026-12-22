@@ -92,7 +92,7 @@ const DashboardLayout: React.FC = () => {
   // حماية الداشبورد - فقط للأدمن
   useEffect(() => {
     if (!user) {
-      navigate("/login");
+      navigate("/admin-login");
     } else if (user.role !== "admin") {
       navigate("/account"); // توجيه العملاء لصفحة حسابهم
     }
@@ -102,11 +102,11 @@ const DashboardLayout: React.FC = () => {
     try {
       await signOut(auth);
       setUser(null);
-      navigate("/login");
+      navigate("/admin-login");
     } catch (error) {
       console.error("Logout error:", error);
       setUser(null);
-      navigate("/login");
+      navigate("/admin-login");
     }
   };
 

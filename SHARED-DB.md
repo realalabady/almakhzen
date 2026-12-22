@@ -71,8 +71,7 @@ not connected, checkout falls back to the manual Emkan flow (order created unpai
 
 ### Sign-in: phone number only
 
-This storefront signs in with Firebase Phone Auth (SMS code); there is no email, password or Google
-login. `src/services/phoneAuth.ts` holds the logic, `src/components/PhoneAuth` the screen for both
+Customers sign in with Firebase Phone Auth (SMS code); there is no email, password or Google login. `src/services/phoneAuth.ts` holds the logic, `src/components/PhoneAuth` the screen for both
 `/login` and `/register`. The verified number in Firebase Auth is the source of truth: it is copied to
 `users/{uid}.phone` as `05xxxxxxxx`, and checkout uses it without asking.
 
@@ -83,10 +82,17 @@ Project settings it needs (Firebase console → Authentication):
 - Settings → Authorized domains → the storefront domain, with and without `www`.
 
 Firebase refuses phone auth on `localhost` (`auth/invalid-app-credential`). To test locally, add
-`127.0.0.1` to the authorized domains and run `npm run dev -- --host 127.0.0.1`.
+`127.0.0.1` to the authorized domains and open the `http://127.0.0.1:<port>` address that `npm run dev`
+prints (set in `vite.config.ts`).
 
 Admins with an old email/Google session link their number from Dashboard → Settings → الأمان. Without a
 session, sign up with the number, then run `npm run store:admin -- almakhzen +9665xxxxxxxx`.
+
+Admins can skip the SMS: after setting a password in Dashboard → Settings → الأمان they sign in at
+`/admin-login` with their number and password (`src/services/adminPassword.ts`). The password is linked
+to the same phone account (same uid and role) under the login name `9665xxxxxxxx@admin.alma5zen.com`,
+which is not a real mailbox. It needs **Email/Password** enabled in Sign-in method. A forgotten password
+is replaced after an SMS sign-in at `/login`.
 
 Phone accounts have no email, so `paymentGatewayApi.ts` sends the gateways `no-reply@<store domain>`.
 

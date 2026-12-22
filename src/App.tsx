@@ -28,6 +28,7 @@ const Checkout = lazy(() => import("./pages/Checkout/Checkout"));
 const PaymentReturn = lazy(() => import("./pages/PaymentReturn/PaymentReturn"));
 const Login = lazy(() => import("./pages/Login/Login"));
 const Register = lazy(() => import("./pages/Register/Register"));
+const AdminLogin = lazy(() => import("./pages/AdminLogin/AdminLogin"));
 const ProductsPage = lazy(() => import("./pages/Products/Products"));
 const ProductDetail = lazy(() => import("./pages/ProductDetail/ProductDetail"));
 const Account = lazy(() => import("./pages/Account/Account"));
@@ -148,6 +149,8 @@ const App: React.FC = () => {
       try {
         if (firebaseUser) {
           const profile = await loadProfile(firebaseUser);
+          // خرج أو بدّل حسابه أثناء القراءة: هذه نتيجة جلسة انتهت.
+          if (auth.currentUser?.uid !== firebaseUser.uid) return;
           // بلا ملف = وثّق رقمه ولم يكتب اسمه بعد؛ صفحة الدخول تُكمل التسجيل.
           // وقد تكون أكملته أثناء هذه القراءة، فلا نمحو ما ضبطته.
           if (profile || useStore.getState().user?.id !== firebaseUser.uid) {
@@ -196,7 +199,8 @@ const App: React.FC = () => {
           {/* Auth Routes */}
           <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        {/* لا كلمات مرور بعد الآن: الروابط القديمة تذهب إلى الدخول */}
+        <Route path="/admin-login" element={<AdminLogin />} />
+        {/* العملاء بلا كلمات مرور: الروابط القديمة تذهب إلى الدخول */}
         <Route path="/forgot-password" element={<Navigate to="/login" replace />} />
 
         {/* Dashboard Routes */}

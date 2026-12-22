@@ -96,7 +96,9 @@
   color: var(--ink);
 }
 
-#auth-phone {
+#auth-phone,
+#admin-id,
+#admin-password {
   text-align: right;
 }
 

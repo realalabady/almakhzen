@@ -27,6 +27,7 @@ import {
 } from "../../services/firestore";
 import { saveTamaraSettings, testTamaraConnection } from "../../services/tamara";
 import { saveTabbySettings, testTabbyConnection } from "../../services/tabby";
+import AdminPasswordForm from "./AdminPasswordForm";
 import GatewaySettingsCard from "../../components/GatewaySettingsCard/GatewaySettingsCard";
 import { HIDDEN_METHOD_IDS, PAYMENT_GATEWAYS } from "../../constants/paymentGateways";
 import { auth } from "../../config/firebase";
@@ -1572,6 +1573,7 @@ const Settings: React.FC = () => {
                     <strong>آخر تسجيل دخول:</strong> {lastLogin}
                   </p>
                 </div>
+                {phoneLinked && <AdminPasswordForm />}
                 {!phoneLinked && (
                   <div className="form-group">
                     <p>

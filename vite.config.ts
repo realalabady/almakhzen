@@ -18,6 +18,8 @@ export default defineConfig({
   },
   // تحسين التطوير
   server: {
+    // ليس localhost: Firebase يرفض إرسال رمز SMS منه (auth/invalid-app-credential)
+    host: "127.0.0.1",
     hmr: true,
   },
   // تحسين التبعيات

@@ -75,6 +75,15 @@ export function resolveStorefrontUrlOrFail(ctx: GatewayContext): string {
   }
 }
 
+// اسم دخول الأدمن بكلمة المرور (src/services/adminPassword.ts) يصل في الرمز
+// كأنه بريد، وليس صندوقاً حقيقياً: لا يُحفظ في الطلب ولا تُرسل إليه رسائل.
+const ADMIN_LOGIN_EMAIL_DOMAIN = "@admin.alma5zen.com";
+
+/** بريد العميل الحقيقي من رمز الدخول، أو نص فارغ. */
+export function realTokenEmail(email?: string): string {
+  return email && !email.endsWith(ADMIN_LOGIN_EMAIL_DOMAIN) ? email : "";
+}
+
 /** بريد بديل على نطاق المتجر للبوابات التي ترفض حقل بريد فارغاً. */
 export function fallbackGatewayEmail(storefrontUrl: string): string {
   const host = storefrontUrl
@@ -419,7 +428,7 @@ export function buildPaymentGatewayFunctions(deps: GatewayApiDeps) {
       const draft = {
         userId: uid,
         customer: customerName,
-        email: asString(data?.email) || context.auth.token?.email || "",
+        email: asString(data?.email) || realTokenEmail(context.auth.token?.email),
         phone: mobile,
         items: pricing.items.map((item) => ({
           productId: item.productId,
