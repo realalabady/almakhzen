@@ -132,7 +132,7 @@ const Customers: React.FC = () => {
                 <td>
                   <div className="email-cell">
                     <Mail size={14} />
-                    <span>{user.email}</span>
+                    <span>{user.email || "-"}</span>
                   </div>
                 </td>
                 <td>

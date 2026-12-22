@@ -43,6 +43,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GatewayConfigError = void 0;
 exports.resolveStorefrontUrlOrFail = resolveStorefrontUrlOrFail;
+exports.fallbackGatewayEmail = fallbackGatewayEmail;
 exports.normalizeSaudiMobile = normalizeSaudiMobile;
 exports.resolvePickupAddress = resolvePickupAddress;
 exports.buildPaymentGatewayFunctions = buildPaymentGatewayFunctions;
@@ -91,6 +92,14 @@ function resolveStorefrontUrlOrFail(ctx) {
     catch (error) {
         toHttpsError(error, "تعذّر بدء عملية الدفع. حاول مرة أخرى.");
     }
+}
+/** بريد بديل على نطاق المتجر للبوابات التي ترفض حقل بريد فارغاً. */
+function fallbackGatewayEmail(storefrontUrl) {
+    const host = storefrontUrl
+        .replace(/^https?:\/\//, "")
+        .replace(/^www\./, "")
+        .split(/[/:]/)[0];
+    return `no-reply@${host}`;
 }
 /**
  * يرقّم هاتفاً سعودياً إلى الشكل الذي تتوقّعه البوابات (05XXXXXXXX).
@@ -437,7 +446,10 @@ function buildPaymentGatewayFunctions(deps) {
                 })),
                 customer: {
                     name: customerName,
-                    email: draft.email,
+                    // الدخول برقم الجوال فقط، فلا بريد للعميل عادةً، وPaymob يطلب
+                    // بريداً في billing_data. البديل على نطاق المتجر نفسه، ولا
+                    // يُحفظ في الطلب.
+                    email: draft.email || fallbackGatewayEmail(storefrontUrl),
                     mobile,
                 },
                 address: {

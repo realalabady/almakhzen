@@ -14,7 +14,8 @@
  *   node functions/scripts/set-store-admin.js <storeId> <uid> [--revoke]
  *   npm run store:admin -- <storeId> <uid>
  *
- * يمكن تمرير البريد بدل uid:
+ * يمكن تمرير رقم الجوال (بصيغة دولية) أو البريد بدل uid:
+ *   node functions/scripts/set-store-admin.js almakhzen +9665xxxxxxxx
  *   node functions/scripts/set-store-admin.js techma owner@example.com
  *
  * المصادقة: عيّن GOOGLE_APPLICATION_CREDENTIALS إلى ملف مفتاح حساب الخدمة،
@@ -31,7 +32,7 @@ const revoke = args.includes("--revoke");
 
 if (!storeId || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(storeId) || !userKey) {
   console.error(
-    "Usage: node set-store-admin.js <storeId> <uid|email> [--revoke]",
+    "Usage: node set-store-admin.js <storeId> <uid|phone|email> [--revoke]",
   );
   process.exit(1);
 }
@@ -54,9 +55,20 @@ async function main() {
     process.exit(1);
   }
 
-  // اسمح بتمرير البريد بدل المعرّف — أسهل من نسخ uid من وحدة التحكم.
+  // اسمح بتمرير الجوال أو البريد بدل المعرّف — أسهل من نسخ uid من وحدة التحكم.
   let authUser = null;
-  if (userKey.includes("@")) {
+  if (userKey.startsWith("+")) {
+    authUser = await admin
+      .auth()
+      .getUserByPhoneNumber(userKey)
+      .catch(() => null);
+    if (!authUser) {
+      console.error(
+        `لا يوجد حساب بالرقم ${userKey}. سجّل الدخول به في المتجر أولاً.`,
+      );
+      process.exit(1);
+    }
+  } else if (userKey.includes("@")) {
     authUser = await admin
       .auth()
       .getUserByEmail(userKey)
@@ -90,7 +102,7 @@ async function main() {
     await ref.set({
       email: authUser.email || "",
       name: authUser.displayName || "مدير المتجر",
-      phone: "",
+      phone: (authUser.phoneNumber || "").replace(/^\+966/, "0"),
       role,
       addresses: [],
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -98,7 +110,7 @@ async function main() {
   }
 
   console.log(
-    `${revoke ? "سُحبت صلاحية الأدمن من" : "عُيّن كأدمن:"} ${authUser.email || uid}` +
+    `${revoke ? "سُحبت صلاحية الأدمن من" : "عُيّن كأدمن:"} ${authUser.phoneNumber || authUser.email || uid}` +
       ` في stores/${storeId} فقط (role=${role}).`,
   );
   console.log("سجّل الخروج ثم الدخول مرة أخرى ليأخذ الدور مفعوله في الواجهة.");

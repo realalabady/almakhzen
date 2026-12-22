@@ -309,7 +309,7 @@ const Orders: React.FC = () => {
                               {order.customer || "عميل"}
                             </span>
                             <span className="customer-email">
-                              {order.email}
+                              {order.email || order.phone}
                             </span>
                           </div>
                         </td>
@@ -468,10 +468,12 @@ const Orders: React.FC = () => {
                     <span>الاسم:</span>
                     <strong>{selectedOrder.customer || "عميل"}</strong>
                   </div>
-                  <div className="detail-row">
-                    <span>البريد:</span>
-                    <strong>{selectedOrder.email}</strong>
-                  </div>
+                  {selectedOrder.email && (
+                    <div className="detail-row">
+                      <span>البريد:</span>
+                      <strong>{selectedOrder.email}</strong>
+                    </div>
+                  )}
                   <div className="detail-row">
                     <span>الجوال:</span>
                     <strong>{selectedOrder.phone}</strong>

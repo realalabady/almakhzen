@@ -355,7 +355,9 @@ const DashboardLayout: React.FC = () => {
                     className="avatar-large"
                   />
                   <div className="name">{user?.name || "المدير"}</div>
-                  <div className="email">{user?.email || ""}</div>
+                  <div className="email">
+                    <bdi dir="ltr">{user?.phone || user?.email || ""}</bdi>
+                  </div>
                 </div>
 
                 <div className="user-dropdown-menu">

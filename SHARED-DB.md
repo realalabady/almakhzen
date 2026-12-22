@@ -69,6 +69,27 @@ not connected, checkout falls back to the manual Emkan flow (order created unpai
 `index.ts` stays undeployed. MIS Pay webhook URL:
 `https://us-central1-estore-8f76b.cloudfunctions.net/almakhzenMispayWebhook`.
 
+### Sign-in: phone number only
+
+This storefront signs in with Firebase Phone Auth (SMS code); there is no email, password or Google
+login. `src/services/phoneAuth.ts` holds the logic, `src/components/PhoneAuth` the screen for both
+`/login` and `/register`. The verified number in Firebase Auth is the source of truth: it is copied to
+`users/{uid}.phone` as `05xxxxxxxx`, and checkout uses it without asking.
+
+Project settings it needs (Firebase console → Authentication):
+
+- Sign-in method → **Phone** enabled.
+- Settings → SMS region policy → **Saudi Arabia** allowed.
+- Settings → Authorized domains → the storefront domain, with and without `www`.
+
+Firebase refuses phone auth on `localhost` (`auth/invalid-app-credential`). To test locally, add
+`127.0.0.1` to the authorized domains and run `npm run dev -- --host 127.0.0.1`.
+
+Admins with an old email/Google session link their number from Dashboard → Settings → الأمان. Without a
+session, sign up with the number, then run `npm run store:admin -- almakhzen +9665xxxxxxxx`.
+
+Phone accounts have no email, so `paymentGatewayApi.ts` sends the gateways `no-reply@<store domain>`.
+
 ---
 
 ---

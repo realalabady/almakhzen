@@ -21,6 +21,8 @@ import {
 } from "../../constants/paymentGateways";
 import type { PublicGatewayStatusMap } from "../../constants/paymentGateways";
 import { createGatewayCheckout } from "../../services/paymentGateways";
+import { auth } from "../../config/firebase";
+import { toE164, toLocalMobile } from "../../utils/phone";
 import "./Checkout.css";
 
 interface PaymentMethod {
@@ -77,10 +79,15 @@ const Checkout: React.FC = () => {
 
   const [formData, setFormData] = useState({
     fullName: "",
-    phone: "",
     notes: "",
     paymentMethod: "",
   });
+
+  // الرقم الموثّق عند الدخول. لا يُسأل عنه العميل هنا مرة أخرى.
+  // من Firebase Auth لا من الملف: الملف قد يحمل رقماً كُتب قديماً بلا توثيق.
+  const phone = user
+    ? toLocalMobile(auth.currentUser?.phoneNumber || "")
+    : "";
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -120,7 +127,6 @@ const Checkout: React.FC = () => {
       setFormData((prev) => ({
         ...prev,
         fullName: user.name || "",
-        phone: user.phone || "",
       }));
     }
   }, [user]);
@@ -336,9 +342,6 @@ const Checkout: React.FC = () => {
     const newErrors: Record<string, string> = {};
 
     if (!formData.fullName.trim()) newErrors.fullName = "الاسم مطلوب";
-    if (!formData.phone.trim()) newErrors.phone = "رقم الجوال مطلوب";
-    else if (!/^05\d{8}$/.test(formData.phone))
-      newErrors.phone = "رقم جوال غير صحيح";
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -353,7 +356,7 @@ const Checkout: React.FC = () => {
   // معالجة الدفع بتمارا
   const handleTamaraPayment = async () => {
     if (!user) {
-      navigate("/login");
+      navigate("/login?redirect=/checkout");
       return;
     }
 
@@ -386,7 +389,7 @@ const Checkout: React.FC = () => {
         userId: user.id,
         customer: formData.fullName,
         email: user.email,
-        phone: formData.phone,
+        phone,
         items: cart.map((item) => ({
           productId: item.product.id,
           name: item.product.name,
@@ -403,7 +406,7 @@ const Checkout: React.FC = () => {
         orderReference,
         fulfillment: "pickup" as const,
         shippingAddress: PICKUP_ADDRESS_LINE,
-        address: pickupAddress(formData.fullName, formData.phone),
+        address: pickupAddress(formData.fullName, phone),
         notes: formData.notes,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -446,18 +449,14 @@ const Checkout: React.FC = () => {
           first_name: firstName,
           last_name: lastName,
           email: user.email,
-          phone: formData.phone.startsWith("+966")
-            ? formData.phone
-            : `+966${formData.phone.replace(/^0/, "")}`,
+          phone: toE164(phone),
         },
         shippingAddress: {
           first_name: firstName,
           last_name: lastName,
           line1: `${PICKUP_LOCATION.building} ${PICKUP_LOCATION.street}، ${PICKUP_LOCATION.district}`,
           city: PICKUP_LOCATION.city,
-          phone: formData.phone.startsWith("+966")
-            ? formData.phone
-            : `+966${formData.phone.replace(/^0/, "")}`,
+          phone: toE164(phone),
         },
         shippingAmount: shipping,
         successUrl: `${baseUrl}/checkout?paymentStatus=approved&order_ref=${orderReference}&order_doc=${firestoreOrderId}`,
@@ -481,7 +480,7 @@ const Checkout: React.FC = () => {
   // معالجة الدفع بتابي
   const handleTabbyPayment = async () => {
     if (!user) {
-      navigate("/login");
+      navigate("/login?redirect=/checkout");
       return;
     }
 
@@ -514,7 +513,7 @@ const Checkout: React.FC = () => {
         userId: user.id,
         customer: formData.fullName,
         email: user.email,
-        phone: formData.phone,
+        phone,
         items: cart.map((item) => ({
           productId: item.product.id,
           name: item.product.name,
@@ -531,7 +530,7 @@ const Checkout: React.FC = () => {
         orderReference,
         fulfillment: "pickup" as const,
         shippingAddress: PICKUP_ADDRESS_LINE,
-        address: pickupAddress(formData.fullName, formData.phone),
+        address: pickupAddress(formData.fullName, phone),
         notes: formData.notes,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -568,9 +567,7 @@ const Checkout: React.FC = () => {
         buyer: {
           name: formData.fullName,
           email: user.email,
-          phone: formData.phone.startsWith("+966")
-            ? formData.phone
-            : `+966${formData.phone.replace(/^0/, "")}`,
+          phone: toE164(phone),
         },
         shipping_address: {
           city: PICKUP_LOCATION.city,
@@ -622,7 +619,7 @@ const Checkout: React.FC = () => {
 
   const handleSubmitOrder = async () => {
     if (!user) {
-      navigate("/login");
+      navigate("/login?redirect=/checkout");
       return;
     }
 
@@ -667,7 +664,7 @@ const Checkout: React.FC = () => {
           total,
           customer: formData.fullName,
           email: user.email,
-          phone: formData.phone,
+          phone,
           fulfillment: "pickup",
           shippingAddress: PICKUP_ADDRESS_LINE,
           address: {
@@ -708,7 +705,7 @@ const Checkout: React.FC = () => {
         userId: user.id,
         customer: formData.fullName,
         email: user.email,
-        phone: formData.phone,
+        phone,
         items: cart.map((item) => ({
           productId: item.product.id,
           name: item.product.name,
@@ -726,7 +723,7 @@ const Checkout: React.FC = () => {
         fulfillment: "pickup" as const,
         shippingAddress: PICKUP_ADDRESS_LINE,
 
-        address: pickupAddress(formData.fullName, formData.phone),
+        address: pickupAddress(formData.fullName, phone),
         notes: formData.notes,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -756,18 +753,25 @@ const Checkout: React.FC = () => {
     }
   };
 
-  // صفحة تسجيل الدخول إذا لم يكن هناك مستخدم
-  if (!user) {
+  // لا طلب بلا رقم موثّق: زائر لم يدخل، أو جلسة قديمة (بريد/Google) بلا رقم.
+  if (!user || !phone) {
     return (
       <>
         <Header />
         <div className="checkout-page">
           <div className="container">
             <div className="login-required">
-              <h2>يجب تسجيل الدخول أولاً</h2>
-              <p>قم بتسجيل الدخول لإتمام عملية الشراء</p>
-              <Link to="/login" className="btn btn-primary btn-lg">
-                تسجيل الدخول
+              <h2>{user ? "وثّق رقم جوالك أولاً" : "يجب تسجيل الدخول أولاً"}</h2>
+              <p>
+                {user
+                  ? "نرسل لك رمز تحقق برسالة نصية لمرة واحدة"
+                  : "قم بتسجيل الدخول لإتمام عملية الشراء"}
+              </p>
+              <Link
+                to="/login?redirect=/checkout"
+                className="btn btn-primary btn-lg"
+              >
+                {user ? "توثيق الرقم" : "تسجيل الدخول"}
               </Link>
             </div>
           </div>
@@ -834,45 +838,23 @@ const Checkout: React.FC = () => {
                           عرض الموقع على الخريطة
                         </a>
                       </div>
-                      <div className="form-row">
-                        <div className="form-group">
-                          <label>الاسم الكامل *</label>
-                          <input
-                            type="text"
-                            value={formData.fullName}
-                            onChange={(e) =>
-                              setFormData({
-                                ...formData,
-                                fullName: e.target.value,
-                              })
-                            }
-                            placeholder="الاسم الكامل"
-                            className={errors.fullName ? "error" : ""}
-                          />
-                          {errors.fullName && (
-                            <span className="error-text">
-                              {errors.fullName}
-                            </span>
-                          )}
-                        </div>
-                        <div className="form-group">
-                          <label>رقم الجوال *</label>
-                          <input
-                            type="tel"
-                            value={formData.phone}
-                            onChange={(e) =>
-                              setFormData({
-                                ...formData,
-                                phone: e.target.value,
-                              })
-                            }
-                            placeholder="05xxxxxxxx"
-                            className={errors.phone ? "error" : ""}
-                          />
-                          {errors.phone && (
-                            <span className="error-text">{errors.phone}</span>
-                          )}
-                        </div>
+                      <div className="form-group">
+                        <label>الاسم الكامل *</label>
+                        <input
+                          type="text"
+                          value={formData.fullName}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              fullName: e.target.value,
+                            })
+                          }
+                          placeholder="الاسم الكامل"
+                          className={errors.fullName ? "error" : ""}
+                        />
+                        {errors.fullName && (
+                          <span className="error-text">{errors.fullName}</span>
+                        )}
                       </div>
                       <div className="form-group">
                         <label>ملاحظات إضافية (اختياري)</label>

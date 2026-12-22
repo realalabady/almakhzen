@@ -30,8 +30,6 @@ const Account: React.FC<AccountProps> = ({ initialTab }) => {
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
-    phone: "",
-    email: "",
     city: "",
     district: "",
     street: "",
@@ -76,8 +74,6 @@ const Account: React.FC<AccountProps> = ({ initialTab }) => {
     // تعبئة البيانات الحالية
     setFormData({
       name: user.name || "",
-      phone: user.phone || "",
-      email: user.email || "",
       city: user.addresses?.[0]?.city || "",
       district: user.addresses?.[0]?.district || "",
       street: user.addresses?.[0]?.street || "",
@@ -130,11 +126,10 @@ const Account: React.FC<AccountProps> = ({ initialTab }) => {
       const userRef = storeDoc("users", user.id);
       const updatedData = {
         name: formData.name,
-        phone: formData.phone,
         addresses: [
           {
             fullName: formData.name,
-            phone: formData.phone,
+            phone: user.phone || "",
             city: formData.city,
             district: formData.district,
             street: formData.street,
@@ -150,7 +145,6 @@ const Account: React.FC<AccountProps> = ({ initialTab }) => {
       setUser({
         ...user,
         name: formData.name,
-        phone: formData.phone,
         addresses: [updatedData.addresses[0]],
       });
 
@@ -176,11 +170,13 @@ const Account: React.FC<AccountProps> = ({ initialTab }) => {
             <aside className="account-sidebar">
               <div className="user-info">
                 <div className="user-avatar">
-                  {(user.name || user.email || "م").trim().charAt(0).toUpperCase()}
+                  {(user.name || "م").trim().charAt(0).toUpperCase()}
                 </div>
                 <div className="user-details">
                   <h3>{user.name || "مستخدم"}</h3>
-                  <p>{user.email}</p>
+                  <p>
+                    <bdi dir="ltr">{user.phone}</bdi>
+                  </p>
                 </div>
               </div>
 
@@ -264,29 +260,14 @@ const Account: React.FC<AccountProps> = ({ initialTab }) => {
                           />
                         </div>
                         <div className="form-group">
-                          <label>البريد الإلكتروني</label>
-                          <input
-                            type="email"
-                            value={formData.email}
-                            disabled
-                            className="disabled"
-                          />
-                        </div>
-                      </div>
-                      <div className="form-row">
-                        <div className="form-group">
                           <label>رقم الجوال</label>
+                          {/* الرقم هوية الحساب: لا يتغيّر إلا برمز تحقق */}
                           <input
                             type="tel"
-                            value={formData.phone}
-                            onChange={(e) =>
-                              setFormData({
-                                ...formData,
-                                phone: e.target.value,
-                              })
-                            }
-                            disabled={!editing}
-                            placeholder="05xxxxxxxx"
+                            dir="ltr"
+                            value={user.phone || ""}
+                            disabled
+                            className="disabled"
                           />
                         </div>
                       </div>

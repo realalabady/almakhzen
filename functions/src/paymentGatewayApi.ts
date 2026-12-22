@@ -75,6 +75,15 @@ export function resolveStorefrontUrlOrFail(ctx: GatewayContext): string {
   }
 }
 
+/** بريد بديل على نطاق المتجر للبوابات التي ترفض حقل بريد فارغاً. */
+export function fallbackGatewayEmail(storefrontUrl: string): string {
+  const host = storefrontUrl
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .split(/[/:]/)[0];
+  return `no-reply@${host}`;
+}
+
 /**
  * يرقّم هاتفاً سعودياً إلى الشكل الذي تتوقّعه البوابات (05XXXXXXXX).
  * الاختلاف بين 05 و +9665 سبب شائع لرفض إنشاء الدفع.
@@ -512,7 +521,10 @@ export function buildPaymentGatewayFunctions(deps: GatewayApiDeps) {
             })),
             customer: {
               name: customerName,
-              email: draft.email,
+              // الدخول برقم الجوال فقط، فلا بريد للعميل عادةً، وPaymob يطلب
+              // بريداً في billing_data. البديل على نطاق المتجر نفسه، ولا
+              // يُحفظ في الطلب.
+              email: draft.email || fallbackGatewayEmail(storefrontUrl),
               mobile,
             },
             address: {

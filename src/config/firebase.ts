@@ -26,6 +26,8 @@ const app = initializeApp(firebaseConfig);
 const analytics = getAnalytics(app);
 export const db = getFirestore(app, DATABASE_ID);
 export const auth = getAuth(app);
+// لغة رسالة رمز التحقق (SMS)
+auth.languageCode = "ar";
 export const storage = getStorage(app);
 export { analytics };
 export default app;

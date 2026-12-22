@@ -1,11 +1,10 @@
 import React, { useEffect, useState, lazy, Suspense } from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Navigate, Routes, Route } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./config/firebase";
 import { STORE_ID } from "./config/store";
+import { loadProfile } from "./services/phoneAuth";
 import {
-  getUserById,
-  createOrUpdateUser,
   subscribeToProducts,
   subscribeToCategories,
   subscribeToSettings,
@@ -34,7 +33,6 @@ const ProductDetail = lazy(() => import("./pages/ProductDetail/ProductDetail"));
 const Account = lazy(() => import("./pages/Account/Account"));
 const Contact = lazy(() => import("./pages/Contact/Contact"));
 const About = lazy(() => import("./pages/About/About"));
-const ForgotPassword = lazy(() => import("./pages/ForgotPassword/ForgotPassword"));
 const NotFound = lazy(() => import("./pages/NotFound/NotFound"));
 const Privacy = lazy(() => import("./pages/Legal/Privacy"));
 const Shipping = lazy(() => import("./pages/Legal/Shipping"));
@@ -149,29 +147,18 @@ const App: React.FC = () => {
       // الملف بـ permission-denied — نلتقطها هنا حتى لا تتحول إلى شاشة بيضاء.
       try {
         if (firebaseUser) {
-          // جلب بيانات المستخدم من Firestore
-          let userData = await getUserById(firebaseUser.uid);
-
-          if (!userData) {
-            // إنشاء مستخدم جديد إذا لم يكن موجود (في هذا المتجر فقط)
-            userData = {
-              id: firebaseUser.uid,
-              email: firebaseUser.email || "",
-              name: firebaseUser.displayName || "مستخدم",
-              role: "customer",
-              addresses: [],
-              createdAt: new Date(),
-            };
-            await createOrUpdateUser(userData);
+          const profile = await loadProfile(firebaseUser);
+          // بلا ملف = وثّق رقمه ولم يكتب اسمه بعد؛ صفحة الدخول تُكمل التسجيل.
+          // وقد تكون أكملته أثناء هذه القراءة، فلا نمحو ما ضبطته.
+          if (profile || useStore.getState().user?.id !== firebaseUser.uid) {
+            setUser(profile);
           }
-
-          setUser(userData);
         } else {
           setUser(null);
         }
       } catch (error) {
         console.error(
-          `[Auth] تعذّر قراءة/إنشاء ملف المستخدم في stores/${STORE_ID}/users/${firebaseUser?.uid}:`,
+          `[Auth] تعذّر قراءة ملف المستخدم في stores/${STORE_ID}/users/${firebaseUser?.uid}:`,
           error instanceof Error ? error.message : error,
         );
         setUser(null);
@@ -209,7 +196,8 @@ const App: React.FC = () => {
           {/* Auth Routes */}
           <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
+        {/* لا كلمات مرور بعد الآن: الروابط القديمة تذهب إلى الدخول */}
+        <Route path="/forgot-password" element={<Navigate to="/login" replace />} />
 
         {/* Dashboard Routes */}
         <Route path="/dashboard" element={<DashboardLayout />}>

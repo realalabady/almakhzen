@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import {
   Store,
   Bell,
@@ -28,11 +29,6 @@ import { saveTamaraSettings, testTamaraConnection } from "../../services/tamara"
 import { saveTabbySettings, testTabbyConnection } from "../../services/tabby";
 import GatewaySettingsCard from "../../components/GatewaySettingsCard/GatewaySettingsCard";
 import { HIDDEN_METHOD_IDS, PAYMENT_GATEWAYS } from "../../constants/paymentGateways";
-import {
-  updatePassword,
-  EmailAuthProvider,
-  reauthenticateWithCredential,
-} from "firebase/auth";
 import { auth } from "../../config/firebase";
 import type { StoreSettings } from "../../services/firestore";
 import { uploadImage, uploadImages } from "../../services/storage";
@@ -129,14 +125,6 @@ const Settings: React.FC = () => {
     fromName: "متجري",
   });
   const [emailLoading, setEmailLoading] = useState(false);
-
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [passwordForm, setPasswordForm] = useState({
-    current: "",
-    newPass: "",
-    confirm: "",
-  });
-  const [passwordLoading, setPasswordLoading] = useState(false);
 
   // جلب الإعدادات من Firestore
   useEffect(() => {
@@ -410,42 +398,7 @@ const Settings: React.FC = () => {
     }
   };
 
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (passwordForm.newPass !== passwordForm.confirm) {
-      alert("كلمتا المرور غير متطابقتين");
-      return;
-    }
-    if (passwordForm.newPass.length < 6) {
-      alert("كلمة المرور يجب أن تكون 6 أحرف على الأقل");
-      return;
-    }
-    setPasswordLoading(true);
-    try {
-      const currentUser = auth.currentUser;
-      if (!currentUser || !currentUser.email)
-        throw new Error("لم يتم العثور على المستخدم");
-      const credential = EmailAuthProvider.credential(
-        currentUser.email,
-        passwordForm.current,
-      );
-      await reauthenticateWithCredential(currentUser, credential);
-      await updatePassword(currentUser, passwordForm.newPass);
-      alert("تم تغيير كلمة المرور بنجاح");
-      setShowPasswordModal(false);
-      setPasswordForm({ current: "", newPass: "", confirm: "" });
-    } catch (error: unknown) {
-      console.error("Password change error:", error);
-      const msg =
-        (error as { code?: string })?.code === "auth/wrong-password"
-          ? "كلمة المرور الحالية غير صحيحة"
-          : "حدث خطأ أثناء تغيير كلمة المرور";
-      alert(msg);
-    } finally {
-      setPasswordLoading(false);
-    }
-  };
-
+  const phoneLinked = !!auth.currentUser?.phoneNumber;
   const lastLogin = auth.currentUser?.metadata?.lastSignInTime
     ? new Date(auth.currentUser.metadata.lastSignInTime).toLocaleString("ar-SA")
     : "غير متوفر";
@@ -1604,7 +1557,12 @@ const Settings: React.FC = () => {
               <div className="settings-form">
                 <div className="security-info">
                   <p>
-                    <strong>البريد الإلكتروني:</strong> {user?.email}
+                    <strong>رقم الجوال:</strong>{" "}
+                    {phoneLinked ? (
+                      <bdi dir="ltr">{user?.phone}</bdi>
+                    ) : (
+                      "غير مرتبط"
+                    )}
                   </p>
                   <p>
                     <strong>الدور:</strong>{" "}
@@ -1614,14 +1572,20 @@ const Settings: React.FC = () => {
                     <strong>آخر تسجيل دخول:</strong> {lastLogin}
                   </p>
                 </div>
-                <div className="form-group">
-                  <button
-                    className="btn btn-outline"
-                    onClick={() => setShowPasswordModal(true)}
-                  >
-                    تغيير كلمة المرور
-                  </button>
-                </div>
+                {!phoneLinked && (
+                  <div className="form-group">
+                    <p>
+                      الدخول صار برقم الجوال فقط. اربط رقمك الآن، وإلا فلن تتمكن
+                      من العودة إلى لوحة التحكم بعد تسجيل الخروج.
+                    </p>
+                    <Link
+                      to="/login?redirect=/dashboard/settings"
+                      className="btn btn-primary"
+                    >
+                      ربط رقم الجوال
+                    </Link>
+                  </div>
+                )}
                 <div className="form-group">
                   <button
                     className="btn btn-outline"
@@ -1636,97 +1600,6 @@ const Settings: React.FC = () => {
           )}
         </div>
       </div>
-
-      {/* Password Change Modal */}
-      {showPasswordModal && (
-        <div
-          className="modal-overlay"
-          onClick={() => setShowPasswordModal(false)}
-        >
-          <div className="modal small" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>تغيير كلمة المرور</h2>
-              <button
-                className="close-btn"
-                onClick={() => setShowPasswordModal(false)}
-              >
-                ×
-              </button>
-            </div>
-            <form onSubmit={handleChangePassword}>
-              <div className="modal-body">
-                <div className="form-group">
-                  <label className="form-label">كلمة المرور الحالية</label>
-                  <input
-                    type="password"
-                    className="form-input"
-                    value={passwordForm.current}
-                    onChange={(e) =>
-                      setPasswordForm({
-                        ...passwordForm,
-                        current: e.target.value,
-                      })
-                    }
-                    required
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">كلمة المرور الجديدة</label>
-                  <input
-                    type="password"
-                    className="form-input"
-                    value={passwordForm.newPass}
-                    onChange={(e) =>
-                      setPasswordForm({
-                        ...passwordForm,
-                        newPass: e.target.value,
-                      })
-                    }
-                    required
-                    minLength={6}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">تأكيد كلمة المرور</label>
-                  <input
-                    type="password"
-                    className="form-input"
-                    value={passwordForm.confirm}
-                    onChange={(e) =>
-                      setPasswordForm({
-                        ...passwordForm,
-                        confirm: e.target.value,
-                      })
-                    }
-                    required
-                  />
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button
-                  type="button"
-                  className="btn btn-outline"
-                  onClick={() => setShowPasswordModal(false)}
-                  disabled={passwordLoading}
-                >
-                  إلغاء
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={passwordLoading}
-                >
-                  {passwordLoading ? (
-                    <Loader className="spinner" size={18} />
-                  ) : (
-                    "تغيير كلمة المرور"
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
