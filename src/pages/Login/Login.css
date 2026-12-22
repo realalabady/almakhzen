@@ -108,6 +108,30 @@
   letter-spacing: 0.4em;
 }
 
+.auth-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--ivory);
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.auth-note svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--primary);
+}
+
+.auth-note strong {
+  display: block;
+  color: var(--ink);
+}
+
 .auth-actions {
   display: flex;
   justify-content: center;

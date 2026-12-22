@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { signOut } from "firebase/auth";
 import type { ConfirmationResult } from "firebase/auth";
+import { ShieldCheck } from "lucide-react";
 import { auth } from "../../config/firebase";
 import { useStore } from "../../store/useStore";
 import {
@@ -271,6 +272,19 @@ const PhoneAuthForm: React.FC<PhoneAuthFormProps> = ({
         )}
 
         {step === "name" && nameField}
+
+        {/* Firebase يرسل الرسالة باسم Google ولا يسمح بتغييره، فننبّه العميل
+            قبل وصولها حتى لا يظنها من جهة أخرى. */}
+        {step !== "name" && (
+          <div className="auth-note">
+            <ShieldCheck size={20} aria-hidden="true" />
+            <p>
+              <strong>تحقق آمن عبر Google</strong>
+              رسالة الرمز تصلك باسم Google، فهي الخدمة التي نستخدمها لتأكيد
+              رقمك.
+            </p>
+          </div>
+        )}
 
         <button
           type="submit"
