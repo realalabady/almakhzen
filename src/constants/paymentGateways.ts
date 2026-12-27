@@ -474,8 +474,14 @@ export interface PaymentLogo {
   shape?: "badge" | "wide";
 }
 
+/** شعارات البطاقات (تُدفع عبر Paymob). */
+export const CARD_PAYMENT_LOGOS: readonly PaymentLogo[] = [
+  { src: "/images/payment/mada.png", alt: "مدى" },
+  { src: "/images/payment/credit_card.png", alt: "فيزا وماستركارد" },
+];
+
 /**
- * الطرق التي يُعلنها المتجر دائماً في التذييل وفي الـ checkout، بقرار من
+ * الطرق التي يُعلنها المتجر دائماً في التذييل والسلة والـ checkout، بقرار من
  * صاحب المتجر وبغضّ النظر عن حالة تفعيلها في لوحة التحكم.
  * الملفات رسمية من المزوّد نفسه: لا تُلوَّن ولا تُمدّ ولا يُعاد رسمها.
  */

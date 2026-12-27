@@ -3,7 +3,14 @@ import { Link } from "react-router-dom";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useStore } from "../../store/useStore";
 import { PICKUP_LOCATION } from "../../config/pickup";
+import PaymentLogos from "../../components/PaymentLogos/PaymentLogos";
+import {
+  CARD_PAYMENT_LOGOS,
+  SUPPORTED_PAYMENT_LOGOS,
+} from "../../constants/paymentGateways";
 import "./Cart.css";
+
+const CART_PAYMENTS = [...CARD_PAYMENT_LOGOS, ...SUPPORTED_PAYMENT_LOGOS];
 
 const Cart: React.FC = () => {
   const {
@@ -161,13 +168,9 @@ const Cart: React.FC = () => {
               إتمام الطلب
             </Link>
 
-            <div className="payment-methods">
+            <div className="cart-payments">
               <span>طرق الدفع المتاحة:</span>
-              <div className="payment-icons">
-                <span>💳</span>
-                <span>🏦</span>
-                <span>📱</span>
-              </div>
+              <PaymentLogos logos={CART_PAYMENTS} />
             </div>
           </div>
         </div>

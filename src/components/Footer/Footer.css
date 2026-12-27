@@ -166,11 +166,15 @@
 }
 
 /* ===== الشريط السفلي ===== */
+/* الحاشية العمودية هنا لا على .footer-bottom-content: صفحتا الـ checkout
+   والمنتج تعيدان ضبط padding لكل .container داخلهما فتُلغيانها. */
 .footer-bottom {
+  padding-block: 8px 20px;
   background: var(--red-brand-dark);
 }
 
 .footer-bottom-content {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -180,9 +184,25 @@
   color: rgba(255, 255, 255, 0.85);
 }
 
+/* سبعة شعارات في سطر واحد: مجموع عروضها ≈ 13.8 × الارتفاع، وبينها 6 فراغات.
+   عند إضافة شعار ثابت جديد يُزاد الرقمان. */
+.footer-bottom .payment-logos {
+  --pay-h: min(28px, calc((100cqi - 6 * var(--pay-gap)) / 13.8));
+}
+
 @media (max-width: 1000px) {
   .footer.band .footer-grid {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* قبل هذا العرض لا يتسع السطر للحقوق والشعارات معاً */
+@media (max-width: 820px) {
+  .footer-bottom-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: 0;
   }
 }
 
@@ -225,10 +245,10 @@
     width: 108px;
     height: 108px;
   }
-  .footer-bottom-content {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    padding-block: 12px;
+  .footer-bottom {
+    padding-block: 12px 28px;
+  }
+  .footer-bottom .payment-logos {
+    --pay-gap: 4px;
   }
 }

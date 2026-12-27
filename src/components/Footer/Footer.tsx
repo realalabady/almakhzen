@@ -6,6 +6,7 @@ import { DEFAULT_BUSINESS_INFO, crVerifyLink } from "../../config/business";
 import { useLegalContent } from "../../hooks/useLegalContent";
 import { getSettings } from "../../services/firestore";
 import {
+  CARD_PAYMENT_LOGOS,
   PAYMENT_GATEWAYS,
   SUPPORTED_PAYMENT_LOGOS,
 } from "../../constants/paymentGateways";
@@ -47,8 +48,7 @@ const PAGES = [
 ];
 
 const PAYMENTS: readonly PaymentLogo[] = [
-  { src: "/images/payment/mada.png", alt: "مدى" },
-  { src: "/images/payment/credit_card.png", alt: "فيزا وماستركارد" },
+  ...CARD_PAYMENT_LOGOS,
   { src: "/images/payment/stc_pay.png", alt: "STC Pay" },
   ...SUPPORTED_PAYMENT_LOGOS,
 ];

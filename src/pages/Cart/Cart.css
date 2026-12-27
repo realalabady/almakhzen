@@ -285,22 +285,23 @@
   width: 100%;
 }
 
-.payment-methods {
+.cart-payments {
+  container-type: inline-size;
   margin-top: 20px;
   text-align: center;
 }
 
-.payment-methods span {
+.cart-payments > span {
   font-size: 13px;
   color: var(--gray);
 }
 
-.payment-icons {
-  display: flex;
+/* ستة شعارات في سطر واحد: مجموع عروضها ≈ 12.3 × الارتفاع */
+.cart-payments .payment-logos {
+  --pay-gap: 4px;
+  --pay-h: min(28px, calc((100cqi - 5 * var(--pay-gap)) / 12.3));
   justify-content: center;
-  gap: 15px;
   margin-top: 10px;
-  font-size: 24px;
 }
 
 /* Responsive */

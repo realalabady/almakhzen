@@ -7,14 +7,14 @@ interface Props {
   label?: string;
 }
 
-/** صف شعارات طرق الدفع: التذييل وملخص الطلب في الـ checkout. */
+/** صف شعارات طرق الدفع: التذييل والسلة وملخص الطلب في الـ checkout. */
 const PaymentLogos: React.FC<Props> = ({
   logos,
   label = "طرق الدفع المدعومة",
 }) => (
   <ul className="payment-logos" aria-label={label}>
     {logos.map((logo) => (
-      <li key={logo.src} className={logo.shape}>
+      <li key={logo.src} className={logo.shape && `pay-${logo.shape}`}>
         <img
           src={logo.src}
           alt={logo.alt}

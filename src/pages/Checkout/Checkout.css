@@ -591,12 +591,18 @@
 }
 
 .summary-payments {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
   margin-top: 1rem;
   font-size: 0.85rem;
   color: var(--gray);
+}
+
+/* أربعة شعارات في سطر واحد: مجموع عروضها ≈ 9.3 × الارتفاع */
+.summary-payments .payment-logos {
+  --pay-h: min(28px, calc((100cqi - 3 * var(--pay-gap)) / 9.3));
 }
 
 .pickup-location {

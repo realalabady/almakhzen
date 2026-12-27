@@ -1,8 +1,12 @@
+/* كل المقاسات مشتقّة من ارتفاع واحد (--pay-h)، فيصغر الصف كله بنسبة واحدة.
+   المكان الذي يضيق يضبط --pay-h بنفسه (التذييل والسلة وملخص الطلب). */
 .payment-logos {
+  --pay-h: 28px;
+  --pay-gap: 8px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--pay-gap);
   list-style: none;
 }
 
@@ -10,9 +14,9 @@
 .payment-logos li {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 28px;
-  padding: 4px 6px;
+  width: calc(var(--pay-h) * 1.5);
+  height: var(--pay-h);
+  padding: calc(var(--pay-h) * 0.12);
   background: #fff;
   border-radius: var(--radius-sm);
 }
@@ -24,26 +28,25 @@
 }
 
 /* شعار عريض (إمكان): الخانة تتسع له بدل أن يصغر حتى لا يُقرأ */
-.payment-logos .wide {
+.payment-logos .pay-wide {
   width: auto;
-  padding: 2px 8px;
+  padding: 0 calc(var(--pay-h) * 0.15);
 }
 
-.payment-logos .wide img {
+.payment-logos .pay-wide img {
   width: auto;
-  height: 24px;
+  height: calc(var(--pay-h) * 0.8);
 }
 
-/* شارة رسمية لها خلفيتها وحوافها: تُعرض كما هي بلا سطح أبيض ولا قصّ.
-   28px فوق الحد الأدنى لارتفاع شارة تابي (24px). */
-.payment-logos .badge {
+/* شارة رسمية لها خلفيتها وحوافها: تُعرض كما هي بلا سطح أبيض ولا قصّ */
+.payment-logos .pay-badge {
   width: auto;
   padding: 0;
   background: none;
   border-radius: 0;
 }
 
-.payment-logos .badge img {
+.payment-logos .pay-badge img {
   width: auto;
-  height: 28px;
+  height: var(--pay-h);
 }
