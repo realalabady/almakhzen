@@ -466,6 +466,26 @@ const MANUAL_METHOD_LOGOS: Record<string, { src: string; alt: string }> = {
   },
 };
 
+/** شعار يُعرض في صف طرق الدفع (PaymentLogos). */
+export interface PaymentLogo {
+  src: string;
+  alt: string;
+  /** badge = شارة رسمية بخلفيتها، wide = شعار عريض على سطح أبيض */
+  shape?: "badge" | "wide";
+}
+
+/**
+ * الطرق التي يُعلنها المتجر دائماً في التذييل وفي الـ checkout، بقرار من
+ * صاحب المتجر وبغضّ النظر عن حالة تفعيلها في لوحة التحكم.
+ * الملفات رسمية من المزوّد نفسه: لا تُلوَّن ولا تُمدّ ولا يُعاد رسمها.
+ */
+export const SUPPORTED_PAYMENT_LOGOS: readonly PaymentLogo[] = [
+  { src: "/images/payment/apple_pay.svg", alt: "Apple Pay", shape: "badge" },
+  { src: "/images/payment/tabby.svg", alt: "تابي Tabby", shape: "badge" },
+  { src: "/images/payment/tamara.png", alt: "تمارا Tamara", shape: "badge" },
+  { src: "/images/payment/emkan.png", alt: "إمكان Emkan", shape: "wide" },
+];
+
 /** شعار أي طريقة دفع (بوابة أو يدوية)، أو null → الأيقونة. */
 export function paymentMethodLogo(
   id: string,

@@ -1,0 +1,49 @@
+.payment-logos {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+}
+
+/* الشعارات ملوّنة ومختلفة النِّسب: سطح أبيض موحّد يجعل الصف مستوياً */
+.payment-logos li {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 28px;
+  padding: 4px 6px;
+  background: #fff;
+  border-radius: var(--radius-sm);
+}
+
+.payment-logos img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* شعار عريض (إمكان): الخانة تتسع له بدل أن يصغر حتى لا يُقرأ */
+.payment-logos .wide {
+  width: auto;
+  padding: 2px 8px;
+}
+
+.payment-logos .wide img {
+  width: auto;
+  height: 24px;
+}
+
+/* شارة رسمية لها خلفيتها وحوافها: تُعرض كما هي بلا سطح أبيض ولا قصّ.
+   28px فوق الحد الأدنى لارتفاع شارة تابي (24px). */
+.payment-logos .badge {
+  width: auto;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+}
+
+.payment-logos .badge img {
+  width: auto;
+  height: 28px;
+}

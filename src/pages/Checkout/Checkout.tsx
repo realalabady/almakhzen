@@ -13,9 +13,11 @@ import Footer from "../../components/Footer/Footer";
 import SignInModal from "../../components/SignInModal/SignInModal";
 import { useToast } from "../../components/Toast/Toast";
 import { PICKUP_LOCATION, OFFLINE_PAYMENT_METHODS } from "../../config/pickup";
+import PaymentLogos from "../../components/PaymentLogos/PaymentLogos";
 import PaymentMethodMedia from "../../components/PaymentMethodMedia/PaymentMethodMedia";
 import {
   HIDDEN_METHOD_IDS,
+  SUPPORTED_PAYMENT_LOGOS,
   PAYMENT_GATEWAYS,
   PAYMOB_TAMARA_ID,
   isGatewayId,
@@ -914,11 +916,11 @@ const Checkout: React.FC = () => {
                                   />
                                 )}
                                 {method.id === "tabby" && (
-                                  <svg className="tabby-badge" viewBox="0 0 560 180" xmlns="http://www.w3.org/2000/svg">
-                                    <path fill="#3BFFC0" d="M77.6 137.9c42.4 0 76.9-30.8 76.9-68.9S120 0 77.6 0 .8 30.8.8 69s34.4 68.9 76.8 68.9z"/>
-                                    <path fill="#292929" d="M103.6 69c0 14.3-11.6 25.9-25.9 25.9S51.8 83.3 51.8 69s11.6-25.9 25.9-25.9 25.9 11.6 25.9 25.9z"/>
-                                    <path fill="#292929" d="M207.4 27.6v17.3h-21.6v73.8h-20.5V44.9h-21.5V27.6h63.6zm54.6 0h20.5v91.1h-20.5v-5.1c-5.8 4.5-13.2 7.1-21.3 7.1-20.7 0-37.5-18.8-37.5-42s16.8-42 37.5-42c8.1 0 15.5 2.6 21.3 7.1v-16.2zm0 59.1c0-13.8-9.4-25-21-25s-21 11.2-21 25 9.4 25 21 25 21-11.2 21-25zm78.5-50.1c20.7 0 37.5 18.8 37.5 42s-16.8 42-37.5 42c-8.1 0-15.5-2.6-21.3-7.1v44.2h-20.5V27.6h20.5v5.1c5.8-4.5 13.2-7.1 21.3-7.1zm-4.3 67c11.6 0 21-11.2 21-25s-9.4-25-21-25-21 11.2-21 25 9.4 25 21 25zm87.8-67c20.7 0 37.5 18.8 37.5 42s-16.8 42-37.5 42c-8.1 0-15.5-2.6-21.3-7.1v44.2h-20.5V27.6h20.5v5.1c5.8-4.5 13.2-7.1 21.3-7.1zm-4.3 67c11.6 0 21-11.2 21-25s-9.4-25-21-25-21 11.2-21 25 9.4 25 21 25zm51.8-76.1h20.5l23.8 54.1 23.8-54.1h22.1l-56.5 126h-22.1l21.2-47.7-32.8-78.3z"/>
-                                  </svg>
+                                  <img
+                                    src="/images/payment/tabby.svg"
+                                    alt="Tabby"
+                                    className="tabby-badge"
+                                  />
                                 )}
                                 <div>
                                   <strong>{method.name}</strong>
@@ -1046,11 +1048,11 @@ const Checkout: React.FC = () => {
                       {formData.paymentMethod === "tabby" && (
                         <div className="tabby-details">
                           <div className="tabby-info">
-                            <svg className="tabby-logo" viewBox="0 0 560 180" xmlns="http://www.w3.org/2000/svg">
-                              <path fill="#3BFFC0" d="M77.6 137.9c42.4 0 76.9-30.8 76.9-68.9S120 0 77.6 0 .8 30.8.8 69s34.4 68.9 76.8 68.9z"/>
-                              <path fill="#292929" d="M103.6 69c0 14.3-11.6 25.9-25.9 25.9S51.8 83.3 51.8 69s11.6-25.9 25.9-25.9 25.9 11.6 25.9 25.9z"/>
-                              <path fill="#292929" d="M207.4 27.6v17.3h-21.6v73.8h-20.5V44.9h-21.5V27.6h63.6zm54.6 0h20.5v91.1h-20.5v-5.1c-5.8 4.5-13.2 7.1-21.3 7.1-20.7 0-37.5-18.8-37.5-42s16.8-42 37.5-42c8.1 0 15.5 2.6 21.3 7.1v-16.2zm0 59.1c0-13.8-9.4-25-21-25s-21 11.2-21 25 9.4 25 21 25 21-11.2 21-25zm78.5-50.1c20.7 0 37.5 18.8 37.5 42s-16.8 42-37.5 42c-8.1 0-15.5-2.6-21.3-7.1v44.2h-20.5V27.6h20.5v5.1c5.8-4.5 13.2-7.1 21.3-7.1zm-4.3 67c11.6 0 21-11.2 21-25s-9.4-25-21-25-21 11.2-21 25 9.4 25 21 25zm87.8-67c20.7 0 37.5 18.8 37.5 42s-16.8 42-37.5 42c-8.1 0-15.5-2.6-21.3-7.1v44.2h-20.5V27.6h20.5v5.1c5.8-4.5 13.2-7.1 21.3-7.1zm-4.3 67c11.6 0 21-11.2 21-25s-9.4-25-21-25-21 11.2-21 25 9.4 25 21 25zm51.8-76.1h20.5l23.8 54.1 23.8-54.1h22.1l-56.5 126h-22.1l21.2-47.7-32.8-78.3z"/>
-                            </svg>
+                            <img
+                              src="/images/payment/tabby.svg"
+                              alt="Tabby"
+                              className="tabby-logo"
+                            />
                             <h4>قسّمها على 4 دفعات بدون فوائد</h4>
                             <div className="tabby-installments">
                               <div className="installment">
@@ -1169,6 +1171,10 @@ const Checkout: React.FC = () => {
                     استلام من المتجر: {PICKUP_LOCATION.addressAr}
                   </span>
                 </div>
+                <div className="summary-payments">
+                  <span>ادفع أو قسّط مع</span>
+                  <PaymentLogos logos={SUPPORTED_PAYMENT_LOGOS} />
+                </div>
               </div>
             </div>
           )}
@@ -1191,7 +1197,7 @@ const Checkout: React.FC = () => {
               {paidWithTabby && (
                 <div className="payment-success-badge tabby-success">
                   <img 
-                    src="https://checkout.tabby.ai/tabby-badge.png" 
+                    src="/images/payment/tabby.svg"
                     alt="Tabby" 
                   />
                   <span>تم الدفع بنجاح عبر تابي ✓</span>
