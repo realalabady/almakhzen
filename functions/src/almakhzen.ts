@@ -95,6 +95,7 @@ export const almakhzenMispayReturn = fns.mispayReturn;
 export const almakhzenMispayWebhook = fns.mispayWebhook;
 export const almakhzenPaymentReconcileSweep = fns.paymentReconcileSweep;
 export const almakhzenMadfuWebhook = fns.madfuWebhook;
+export const almakhzenEmkanWebhook = fns.emkanWebhook;
 export const almakhzenNeoleapReturn = fns.neoleapReturn;
 
 // ==================== مشغّل الطلب الجديد (estore2) ====================

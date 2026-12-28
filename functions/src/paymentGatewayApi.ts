@@ -777,6 +777,66 @@ export function buildPaymentGatewayFunctions(deps: GatewayApiDeps) {
     }
   });
 
+  // ==================== webhook الخاص بإمكان ====================
+  //
+  // الحمولة: { orderCode, merchantId, eventCode, nationalId, merchantOrderCode }.
+  // غير موقّعة، فهي إشارة للاستعلام لا دليل دفع. merchantOrderCode هو orderRef
+  // الذي أرسلناه، وقد يغيب، فنبحث حينها برقم طلب إمكان (orderCode).
+  // إمكان تعيد المحاولة ٣ مرات كل دقيقة ما لم يصلها 200.
+  // لا تُطبع الحمولة: تحمل الهوية الوطنية للعميل.
+  const emkanWebhook = functions.https.onRequest(async (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const eventCode = asString(body.eventCode).toUpperCase();
+    const merchantOrderCode = asString(body.merchantOrderCode);
+    const orderCode = asString(body.orderCode);
+
+    try {
+      let snap: FirebaseFirestore.DocumentSnapshot | undefined;
+      if (/^emkan-[a-z0-9]+$/i.test(merchantOrderCode)) {
+        snap = await pendingPaymentRef(merchantOrderCode).get();
+      }
+      if (!snap?.exists && orderCode) {
+        snap = (
+          await pendingPaymentsCol()
+            .where("providerRef", "==", orderCode)
+            .limit(1)
+            .get()
+        ).docs[0];
+      }
+
+      if (!snap?.exists || snap.data()?.gateway !== "emkan") {
+        console.warn("[emkan] webhook بمرجع غير معروف");
+        res.status(200).send("ok");
+        return;
+      }
+
+      if (eventCode === "FULLY_REFUND" || eventCode === "PARTIAL_REFUND") {
+        // الاسترداد يتمّ من بوابة إمكان، ولا يُغيّر الطلب هنا تلقائياً.
+        console.log(`[emkan] ${eventCode} للطلب ${snap.id}`);
+        res.status(200).send("ok");
+        return;
+      }
+
+      const paidEvent = eventCode === "DOWN_PAYMENT_SUCCESS";
+      const result = await reconcileGatewayPayment(
+        String(snap.data()?.storeId || ""),
+        snap.id,
+        { recheckClosed: paidEvent },
+      );
+
+      if (paidEvent && result.state !== "paid") {
+        // أبلغت إمكان بالدفع ولم يؤكّده الاستعلام بعد: نطلب إعادة المحاولة.
+        console.warn(`[emkan] إشعار دفع لم يتأكّد بعد: ${snap.id} (${result.state})`);
+        res.status(503).send("retry");
+        return;
+      }
+      res.status(200).send("ok");
+    } catch (error) {
+      console.error("[emkan] فشل webhook:", describeGatewayError(error));
+      res.status(500).send("error");
+    }
+  });
+
   // ==================== عودة المتصفّح من neoleap ====================
   //
   // البوابة تُرسل POST إلى responseURL بحقل trandata مشفّر، وتتوقّع في
@@ -934,6 +994,7 @@ export function buildPaymentGatewayFunctions(deps: GatewayApiDeps) {
     mispayReturn,
     mispayWebhook,
     madfuWebhook,
+    emkanWebhook,
     neoleapReturn,
     paymentReconcileSweep,
   };

@@ -702,18 +702,6 @@ const Checkout: React.FC = () => {
           "pendingGatewayPayment",
           JSON.stringify({ gateway: gatewayId, orderRef }),
         );
-        if (formData.paymentMethod === "emkan") {
-          // واجهة إمكان لا تقبل رابط عودة، فقد لا تُعيد العميل إلينا. نجعل زر
-          // الرجوع في المتصفّح يفتح صفحة تأكيد الدفع بدل صفحة الدفع القديمة.
-          window.history.replaceState(
-            null,
-            "",
-            `/payment/return/emkan?ref=${encodeURIComponent(orderRef)}`,
-          );
-          window.addEventListener("pageshow", (event) => {
-            if (event.persisted) window.location.reload();
-          });
-        }
         window.location.assign(redirectUrl);
         return;
       }

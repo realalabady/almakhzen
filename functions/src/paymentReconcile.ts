@@ -81,10 +81,14 @@ const MESSAGES: Record<string, string> = {
  * يصالح دفعة معلّقة مع المزوّد وينشئ الطلب إن كانت مدفوعة.
  *
  * آمنة للتكرار وللنداء المتزامن: مستند الطلب حتميّ، والتحقق يقع داخل معاملة.
+ *
+ * recheckClosed: يستعلم من المزوّد حتى لو أُغلقت المحاولة عندنا كملغاة أو
+ * فاشلة. يُستخدم حين يُبلّغ المزوّد بنجاح الدفع بعد الإغلاق.
  */
 export async function reconcileGatewayPayment(
   storeId: string,
   orderRef: string,
+  options: { recheckClosed?: boolean } = {},
 ): Promise<ReconcileResult> {
   const pendingRef = pendingPaymentRef(orderRef);
   const pendingSnap = await pendingRef.get();
@@ -109,7 +113,11 @@ export async function reconcileGatewayPayment(
     };
   }
 
-  if (pending.status === "CANCELLED" || pending.status === "FAILED") {
+  if (
+    (pending.status === "CANCELLED" || pending.status === "FAILED") &&
+    // مبلغ غير مطابق يبقى مغلقاً: يحتاج مراجعة بشرية لا استعلاماً آخر
+    !(options.recheckClosed && !pending.amountMismatch)
+  ) {
     const state = pending.status === "CANCELLED" ? "cancelled" : "failed";
     return { state, message: MESSAGES[state] };
   }

@@ -63,9 +63,9 @@ shared functions. Deploy with:
 It carries MIS Pay (`almakhzenPaymentGateway*`, `almakhzenMispayWebhook`, `almakhzenPaymentReconcileSweep`)
 plus Madfu (`almakhzenMadfuWebhook`) and neoleap (`almakhzenNeoleapReturn`, set as the Tranportal
 response URL automatically via `NEOLEAP_RETURN_FUNCTION`), and a v2 `almakhzenOnOrderCreated` trigger on `estore2` (stock decrement + Emkan owner email).
-Emkan (`emkanClient.ts`, id `emkan`) runs through the same `almakhzenPaymentGateway*` functions. Its API has
-no return URL or webhook, so the 5-minute sweep and `/payment/return/emkan` confirm payment. While it is
-not connected, checkout falls back to the manual Emkan flow (order created unpaid, link sent by WhatsApp).
+Emkan (`emkanClient.ts`, id `emkan`, built on Emkan's BNPL guide v1.6) runs through the same
+`almakhzenPaymentGateway*` functions plus `almakhzenEmkanWebhook`, whose URL is sent with every order. The
+webhook is unsigned, so it only triggers a status check. While Emkan is not connected, checkout falls back to the manual Emkan flow (order created unpaid, link sent by WhatsApp).
 `index.ts` stays undeployed. MIS Pay webhook URL:
 `https://us-central1-estore-8f76b.cloudfunctions.net/almakhzenMispayWebhook`.
 

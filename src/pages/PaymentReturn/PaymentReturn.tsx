@@ -184,7 +184,7 @@ const PaymentReturn: React.FC = () => {
 
             {phase !== "checking" && (
               <div className="payment-return-actions">
-                {/* إمكان لا تُبلّغ بالإلغاء: من رجع دون دفع يحتاج طريقاً لسلّته */}
+                {/* إمكان قد تُعيد العميل والطلب ما زال معلّقاً: يحتاج طريقاً لسلّته */}
                 {(phase === "failed" ||
                   (phase === "pending" && gatewayId === "emkan")) && (
                   <Link to="/checkout" className="btn btn-primary">

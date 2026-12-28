@@ -46,7 +46,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.almakhzenOnOrderCreated = exports.almakhzenNeoleapReturn = exports.almakhzenMadfuWebhook = exports.almakhzenPaymentReconcileSweep = exports.almakhzenMispayWebhook = exports.almakhzenMispayReturn = exports.almakhzenPaymentGatewayResolveReturn = exports.almakhzenPaymentGatewayCreateCheckout = exports.almakhzenPaymentGatewaySetEnabled = exports.almakhzenPaymentGatewayGetStatus = exports.almakhzenPaymentGatewayTestConnection = exports.almakhzenPaymentGatewaySaveSettings = void 0;
+exports.almakhzenOnOrderCreated = exports.almakhzenNeoleapReturn = exports.almakhzenEmkanWebhook = exports.almakhzenMadfuWebhook = exports.almakhzenPaymentReconcileSweep = exports.almakhzenMispayWebhook = exports.almakhzenMispayReturn = exports.almakhzenPaymentGatewayResolveReturn = exports.almakhzenPaymentGatewayCreateCheckout = exports.almakhzenPaymentGatewaySetEnabled = exports.almakhzenPaymentGatewayGetStatus = exports.almakhzenPaymentGatewayTestConnection = exports.almakhzenPaymentGatewaySaveSettings = void 0;
 const functions = __importStar(require("firebase-functions"));
 const admin = __importStar(require("firebase-admin"));
 const firestore_1 = require("firebase-admin/firestore");
@@ -103,6 +103,7 @@ exports.almakhzenMispayReturn = fns.mispayReturn;
 exports.almakhzenMispayWebhook = fns.mispayWebhook;
 exports.almakhzenPaymentReconcileSweep = fns.paymentReconcileSweep;
 exports.almakhzenMadfuWebhook = fns.madfuWebhook;
+exports.almakhzenEmkanWebhook = fns.emkanWebhook;
 exports.almakhzenNeoleapReturn = fns.neoleapReturn;
 // ==================== مشغّل الطلب الجديد (estore2) ====================
 //

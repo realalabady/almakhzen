@@ -2,102 +2,75 @@
 /**
  * إمكان (Emkan) — BNPL عبر الـ API الرسمي
  *
- * المرجع: https://merchants.emkanfinance.com.sa/developer-tools ← BNPL APIs
+ * المرجع: "Emkan BNPL – Merchant Integration Guide" الإصدار 1.6 (أغسطس 2026)
  *
- *   GET  /retail/bnpl/partner-management/v1/{merchantId}/merchantConfig
- *   POST /retail/bnpl/bff/v1/order-create          ← orderId + paymentURL
- *   GET  /retail/bnpl/bff/v1/order-status/{orderId}?merchantId={merchantId}
+ *   GET  /bnpl/partner-management/v1/{merchantId}/merchantConfig
+ *   POST /bnpl/bff/v1/order-create          ← orderId + paymentURL
+ *   GET  /bnpl/bff/v1/order-status/{orderId}?merchantId={merchantId}
  *
- * ما لا تذكره تلك الصفحة، ولذلك هو حقل في الإعدادات لا قيمة مُخمَّنة هنا:
- *  - مضيف الـ API ← apiBaseUrl.
- *  - قيم statusCode: الموثّق منها CREATED وحدها. القيمة التي تعني "مدفوع"
- *    تأتي من إمكان ← paidStatuses. أي حالة غير مُدرجة تبقى "معلّقة": طلب لا
- *    يُعلَّم مدفوعاً أبداً بناءً على تخمين.
- *  - المصادقة: لا ترويسة مصادقة موثّقة لـ BNPL. واجهات القسائم في الصفحة
- *    نفسها تستخدم Basic Auth، فيُدعم هنا اختيارياً.
- *  - رابط العودة والـ webhook: لا يوجد أيّ منهما في الطلب. المسح الدوري كل
- *    ٥ دقائق وصفحة /payment/return/emkan هما ما يؤكّد الدفع.
+ * - المصادقة Basic: ‏API Key هو المستخدم و API Secret كلمة المرور.
+ * - إشعار إمكان (callbackUrl) غير موقّع، فلا يُعتمد عليه: يُطلق المصالحة فقط،
+ *   والحالة تُقرأ من order-status. المسح الدوري يغطّي الإشعار الضائع.
+ * - الاسترداد والإلغاء من بوابة تجّار إمكان، غير منفَّذين هنا.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.emkanAdapter = void 0;
-exports.parseEmkanBaseUrl = parseEmkanBaseUrl;
-exports.parseStatusList = parseStatusList;
 exports.mapEmkanState = mapEmkanState;
-exports.validateEmkanCredentials = validateEmkanCredentials;
+exports.toEmkanMobile = toEmkanMobile;
+exports.parseEmkanPaymentUrl = parseEmkanPaymentUrl;
 const crypto_1 = require("crypto");
 const gatewayHttp_1 = require("./gatewayHttp");
 const gatewayTypes_1 = require("./gatewayTypes");
-/** حدّا المبلغ كما في رمزي الخطأ 2001 و 2002. */
+/** حدّا المبلغ كما في رمزي الخطأ BNPLO-2001 و BNPLO-2002. */
 const MIN_AMOUNT_SAR = 400;
 const MAX_AMOUNT_SAR = 20000;
 const EMKAN_DOMAIN = "emkanfinance.com.sa";
-/** الحالة الوحيدة الموثّقة: طلب أُنشئ ولم يُدفع. */
-const CREATED_STATUS = "CREATED";
+/** المضيف والبادئة يختلفان معاً بين البيئتين (القسمان 5.1 و 5.3). */
+const EMKAN_BASE_URL = {
+    production: `https://gw-pub.${EMKAN_DOMAIN}/retail`,
+    sandbox: `https://uat-gw-pub.${EMKAN_DOMAIN}/retail-uat`,
+};
+/** اسم دالة الإشعار كما تُصدَّر في almakhzen.ts. */
+const EMKAN_WEBHOOK_FUNCTION = "almakhzenEmkanWebhook";
+/**
+ * صلاحية طلب إمكان. الافتراضي لديهم ١٠ دقائق، وهو قصير على عميل جديد يمرّ
+ * بنفاذ والمكالمة الآلية. ويبقى أقلّ من صلاحية pending_payments (ساعتان).
+ */
+const ORDER_EXPIRY_MINUTES = 30;
+/** حالات الطلب (صفحة ٢٢). COMPLETED وحدها تعني أن الدفعة الأولى دُفعت. */
+const EMKAN_STATES = {
+    CREATED: "pending",
+    INITIATED: "pending",
+    PENDING_IVR: "pending",
+    ACCEPTED_IVR: "pending",
+    COMPLETED: "paid",
+    CANCELED: "cancelled",
+    REJECTED_IVR: "failed",
+    // موثّقة كحدث إشعار، وقد تظهر حالةً أيضاً
+    EXPIRED: "failed",
+};
 // ==================== مساعدات (مُصدَّرة للاختبار) ====================
 const isEmkanHost = (hostname) => hostname === EMKAN_DOMAIN || hostname.endsWith(`.${EMKAN_DOMAIN}`);
-/**
- * مضيف الـ API من الإعدادات. مقصور على نطاق إمكان: الخادم يرسل إليه بيانات
- * الدخول وجوال العميل، فلا يصحّ أن يوجّهه خطأ مطبعي إلى جهة أخرى.
- */
-function parseEmkanBaseUrl(raw) {
-    try {
-        const url = new URL((raw || "").trim());
-        if (url.protocol !== "https:" || !isEmkanHost(url.hostname))
-            return null;
-        if (url.username || url.password || url.search || url.hash)
-            return null;
-        return `${url.origin}${url.pathname}`.replace(/\/+$/, "");
-    }
-    catch (_a) {
-        return null;
-    }
+const normalizeCode = (statusCode) => (statusCode || "").trim().toUpperCase();
+/** حالة غير معروفة تبقى "معلّقة": لا يُعلَّم طلب مدفوعاً بناءً على تخمين. */
+function mapEmkanState(statusCode) {
+    var _a;
+    return (_a = EMKAN_STATES[normalizeCode(statusCode)]) !== null && _a !== void 0 ? _a : "pending";
 }
-/** "paid, Completed" ← ["PAID", "COMPLETED"] */
-function parseStatusList(raw) {
-    return [
-        ...new Set((raw || "")
-            .split(/[\s,،;]+/)
-            .map((s) => s.trim().toUpperCase())
-            .filter(Boolean)),
-    ];
+/** "05XXXXXXXX" ← "9665XXXXXXXX" كما في جدول حقول الطلب، أو null. */
+function toEmkanMobile(mobile) {
+    return /^05\d{8}$/.test(mobile) ? `966${mobile.slice(1)}` : null;
 }
-function mapEmkanState(statusCode, creds) {
-    const code = (statusCode || "").trim().toUpperCase();
-    if (!code || code === CREATED_STATUS)
-        return "pending";
-    if (parseStatusList(creds.paidStatuses).includes(code))
-        return "paid";
-    if (parseStatusList(creds.failedStatuses).includes(code))
-        return "failed";
-    return "pending";
+/** رابط الدفع يصل في الوثائق بـ https:// وبدونها. مقصور على نطاق إمكان. */
+function parseEmkanPaymentUrl(raw) {
+    const text = raw.trim();
+    const url = new URL(/^[a-z]+:\/\//i.test(text) ? text : `https://${text}`);
+    if (url.protocol !== "https:" || !isEmkanHost(url.hostname)) {
+        throw new Error(`رابط دفع غير متوقّع من إمكان: ${url.hostname}`);
+    }
+    return url.toString();
 }
-/** فحوص محلية قبل أي نداء شبكي. يُرجع رسالة عربية أو null. */
-function validateEmkanCredentials(creds, environment) {
-    const baseUrl = parseEmkanBaseUrl(creds.apiBaseUrl);
-    if (!baseUrl) {
-        return `رابط الـ API يجب أن يبدأ بـ https:// ويكون على نطاق ${EMKAN_DOMAIN}.`;
-    }
-    const isTestHost = /(^|[.-])(sit|uat|test|sandbox|stg|staging)([.-]|$)/i.test(new URL(baseUrl).hostname);
-    if (environment === "production" && isTestHost) {
-        return "رابط الـ API يخصّ بيئة التجربة بينما البيئة المختارة هي الإنتاج.";
-    }
-    const paid = parseStatusList(creds.paidStatuses);
-    if (paid.length === 0) {
-        return "أدخل رمز الحالة الذي يعني \"مدفوع\" كما زوّدتك به إمكان.";
-    }
-    if (paid.includes(CREATED_STATUS)) {
-        return "الحالة CREATED تعني أن الطلب أُنشئ ولم يُدفع، فلا تصلح رمزاً للدفع.";
-    }
-    if (parseStatusList(creds.failedStatuses).some((s) => paid.includes(s))) {
-        return "رمز حالة واحد مُدرج في قائمتي \"مدفوع\" و\"فاشل\" معاً.";
-    }
-    // كلمة مرور محفوظة بلا مستخدم مقبولة: تفريغ المستخدم هو ما يوقف Basic Auth.
-    if (creds.username && !creds.password) {
-        return "أدخل كلمة مرور الـ API مع اسم المستخدم، أو أفرغ اسم المستخدم.";
-    }
-    return null;
-}
-/** آخر أربعة أرقام من رمز الخطأ: الوثائق تذكر 2003 والناجح I000000. */
+/** آخر أربعة أرقام من رمز الخطأ، مثل BNPLO-2003. */
 const emkanErrorCode = (error) => {
     var _a, _b;
     if (!(error instanceof gatewayHttp_1.GatewayHttpError))
@@ -109,23 +82,18 @@ const emkanDescription = (body) => {
     const text = body === null || body === void 0 ? void 0 : body.description;
     return typeof text === "string" ? text.trim().slice(0, 300) : "";
 };
-async function emkanRequest(path, creds, options) {
+async function emkanRequest(path, creds, environment, options) {
     var _a, _b;
-    const baseUrl = parseEmkanBaseUrl(creds.apiBaseUrl);
-    if (!baseUrl)
-        throw new gatewayTypes_1.GatewayAuthError("رابط الـ API لإمكان غير صالح.");
+    const basic = Buffer.from(`${creds.username}:${creds.password}`).toString("base64");
     const headers = {
+        Authorization: `Basic ${basic}`,
         channel: "BNPL",
         language: "AR",
         "caller-reference-number": options.callerRef,
     };
-    if (creds.username && creds.password) {
-        const basic = Buffer.from(`${creds.username}:${creds.password}`).toString("base64");
-        headers.Authorization = `Basic ${basic}`;
-    }
     let res;
     try {
-        res = await (0, gatewayHttp_1.gatewayRequest)(`${baseUrl}${path}`, {
+        res = await (0, gatewayHttp_1.gatewayRequest)(`${EMKAN_BASE_URL[environment]}${path}`, {
             gateway: "emkan",
             method: options.method || "GET",
             headers,
@@ -134,9 +102,13 @@ async function emkanRequest(path, creds, options) {
     }
     catch (error) {
         if (error instanceof gatewayHttp_1.GatewayHttpError) {
-            if (error.status === 401 || error.status === 403) {
-                throw new gatewayTypes_1.GatewayAuthError(`رفضت إمكان الاتصال (${error.status}). تحقّق من بيانات الدخول، ` +
-                    "واسأل إمكان إن كان عنوان IP الخادم يحتاج إلى إضافة.");
+            if (error.status === 401) {
+                throw new gatewayTypes_1.GatewayAuthError("رفضت إمكان بيانات الدخول (401). تحقّق من API Key و API Secret، " +
+                    "ومن أن البيئة المختارة هي بيئتهما.");
+            }
+            if (error.status === 403) {
+                throw new gatewayTypes_1.GatewayAuthError("حجبت إمكان الاتصال (403). اطلب منهم السماح لخادم المتجر " +
+                    "(IP whitelisting).");
             }
             switch (emkanErrorCode(error)) {
                 case "2001":
@@ -144,6 +116,8 @@ async function emkanRequest(path, creds, options) {
                     throw new gatewayTypes_1.GatewayDeclinedError(emkanDescription(error.body) || "المبلغ خارج الحدود المسموحة في إمكان.");
                 case "2003":
                     throw new gatewayTypes_1.GatewayAuthError("رقم التاجر غير موجود لدى إمكان.");
+                case "2004":
+                    throw new gatewayTypes_1.GatewayAuthError("بيانات الدخول غير صحيحة أو المتجر غير مسجّل لدى إمكان.");
             }
             const description = emkanDescription(error.body);
             if (description)
@@ -152,7 +126,7 @@ async function emkanRequest(path, creds, options) {
         throw error;
     }
     if (!res || typeof res !== "object") {
-        throw new Error("ردّ إمكان ليس JSON — تحقّق من رابط الـ API.");
+        throw new Error("ردّ إمكان ليس JSON.");
     }
     // الرموز الناجحة تبدأ بـ I (مثل I000000)
     if (!/^I/i.test(String((_a = res.code) !== null && _a !== void 0 ? _a : ""))) {
@@ -163,22 +137,17 @@ async function emkanRequest(path, creds, options) {
 // ==================== المحوّل ====================
 exports.emkanAdapter = {
     id: "emkan",
-    requiredCredentials: ["merchantId", "apiBaseUrl", "paidStatuses"],
-    optionalCredentials: ["failedStatuses", "username", "password"],
+    requiredCredentials: ["merchantId", "username", "password"],
     minAmountSAR: MIN_AMOUNT_SAR,
     maxAmountSAR: MAX_AMOUNT_SAR,
-    validateCredentials: validateEmkanCredentials,
     isAuthError(error) {
         return error instanceof gatewayTypes_1.GatewayAuthError;
     },
-    /** merchantConfig نداء قراءة حقيقي: يُثبت المضيف والدخول ورقم التاجر معاً. */
+    /** merchantConfig نداء قراءة حقيقي: يُثبت الدخول ورقم التاجر معاً. */
     async testConnection(creds, ctx) {
-        const localError = validateEmkanCredentials(creds, ctx.environment);
-        if (localError)
-            return { success: false, message: localError };
         let config;
         try {
-            config = await emkanRequest(`/retail/bnpl/partner-management/v1/${encodeURIComponent(creds.merchantId)}/merchantConfig`, creds, { callerRef: (0, crypto_1.randomUUID)() });
+            config = await emkanRequest(`/bnpl/partner-management/v1/${encodeURIComponent(creds.merchantId)}/merchantConfig`, creds, ctx.environment, { callerRef: (0, crypto_1.randomUUID)() });
         }
         catch (error) {
             const detail = (0, gatewayHttp_1.describeGatewayError)(error);
@@ -203,10 +172,11 @@ exports.emkanAdapter = {
         return { success: true, message: `تم الاتصال بإمكان بنجاح.${limits}` };
     },
     async createCheckout(input, creds, ctx) {
-        const localError = validateEmkanCredentials(creds, ctx.environment);
-        if (localError)
-            throw new gatewayTypes_1.GatewayAuthError(localError);
-        const res = await emkanRequest("/retail/bnpl/bff/v1/order-create", creds, {
+        const mobileNumber = toEmkanMobile(input.customer.mobile);
+        if (!mobileNumber) {
+            throw new gatewayTypes_1.GatewayDeclinedError("إمكان تتطلب رقم جوال سعودي يبدأ بـ 05. صحّح الرقم أو اختر طريقة أخرى.");
+        }
+        const res = await emkanRequest("/bnpl/bff/v1/order-create", creds, ctx.environment, {
             method: "POST",
             // إعادة استخدام المرجع تُرجع الردّ نفسه: طلبنا الواحد ⇒ طلب إمكان واحد
             callerRef: input.orderRef,
@@ -214,11 +184,18 @@ exports.emkanAdapter = {
                 orderId: input.orderRef,
                 merchantId: creds.merchantId,
                 billAmount: Math.round(input.amount * 100) / 100,
-                mobile: input.customer.mobile,
+                mobileNumber,
+                successRedirectionUrl: input.returnUrl,
+                failureRedirectionUrl: input.failureUrl,
+                ...(ctx.functionsBaseUrl
+                    ? { callbackUrl: `${ctx.functionsBaseUrl}/${EMKAN_WEBHOOK_FUNCTION}` }
+                    : {}),
+                expiresInMinutes: ORDER_EXPIRY_MINUTES,
                 orderItems: input.items.map((item, index) => ({
                     itemPrice: item.unitPrice,
                     quantity: item.quantity,
-                    // رقم مطلوب في الوثائق، ومعرّفات منتجاتنا نصّية
+                    itemName: item.name,
+                    // رقم في الوثائق، ومعرّفات منتجاتنا نصّية
                     orderId: index + 1,
                 })),
             },
@@ -226,29 +203,27 @@ exports.emkanAdapter = {
         if (!res.orderId || !res.paymentURL) {
             throw new Error("ردّ إمكان بلا orderId أو paymentURL");
         }
-        const paymentUrl = new URL(res.paymentURL);
-        if (paymentUrl.protocol !== "https:" || !isEmkanHost(paymentUrl.hostname)) {
-            throw new Error(`رابط دفع غير متوقّع من إمكان: ${paymentUrl.hostname}`);
-        }
-        return { redirectUrl: paymentUrl.toString(), providerRef: res.orderId };
+        return {
+            redirectUrl: parseEmkanPaymentUrl(res.paymentURL),
+            providerRef: res.orderId,
+        };
     },
-    async getStatus(providerRef, creds) {
-        const res = await emkanRequest(`/retail/bnpl/bff/v1/order-status/${encodeURIComponent(providerRef)}?merchantId=${encodeURIComponent(creds.merchantId)}`, creds, 
+    async getStatus(providerRef, creds, ctx) {
+        const res = await emkanRequest(`/bnpl/bff/v1/order-status/${encodeURIComponent(providerRef)}?merchantId=${encodeURIComponent(creds.merchantId)}`, creds, ctx.environment, 
         // مرجع جديد في كل استعلام: المكرّر قد يُرجع ردّاً قديماً محفوظاً
         { callerRef: (0, crypto_1.randomUUID)() });
         if (res.orderCode &&
             res.orderCode.toLowerCase() !== providerRef.toLowerCase()) {
             throw new Error("إمكان أرجعت حالة طلب مختلف عن المطلوب.");
         }
-        const state = mapEmkanState(res.statusCode, creds);
-        const code = (res.statusCode || "").trim().toUpperCase();
-        if (state === "pending" && code && code !== CREATED_STATUS) {
-            console.warn(`[emkan] حالة غير مُدرجة في الإعدادات: ${code} (${providerRef}) — بقي الطلب معلّقاً`);
+        const code = normalizeCode(res.statusCode);
+        if (!(code in EMKAN_STATES)) {
+            console.warn(`[emkan] حالة غير موثّقة: ${code} (${providerRef}) — بقي الطلب معلّقاً`);
         }
         // لا amount: الردّ لا يحمل إجمالي الفاتورة. المبلغ ثبّته الخادم عند
         // الإنشاء، والاستعلام برقم طلب إمكان نفسه.
         // ولا raw: الردّ يحمل الهوية الوطنية للعميل، فلا تُنقل إلى خارج هنا.
-        return { state, providerCode: res.statusCode || undefined };
+        return { state: mapEmkanState(code), providerCode: code || undefined };
     },
 };
 //# sourceMappingURL=emkanClient.js.map
