@@ -23,7 +23,10 @@ import {
   isGatewayId,
   paymentMethodDescription,
 } from "../../constants/paymentGateways";
-import type { PublicGatewayStatusMap } from "../../constants/paymentGateways";
+import type {
+  GatewayDescriptor,
+  PublicGatewayStatusMap,
+} from "../../constants/paymentGateways";
 import { createGatewayCheckout } from "../../services/paymentGateways";
 import { auth } from "../../config/firebase";
 import { toE164, toLocalMobile } from "../../utils/phone";
@@ -140,18 +143,27 @@ const Checkout: React.FC = () => {
     }
   }, [user]);
 
-  // البوابات (MIS Pay) تظهر فقط إن كانت مسجّلة ∧ متصلة بعد اختبار حقيقي على
-  // الخادم ∧ غير معطّلة ∧ الإجمالي ≥ الحد الأدنى للمزوّد.
+  // البوابات تظهر فقط إن كانت مسجّلة ∧ متصلة بعد اختبار حقيقي على الخادم ∧
+  // غير معطّلة ∧ الإجمالي لا يتجاوز الحد الأعلى للمزوّد.
   const cartTotal = getCartTotal();
-  const gatewayMethods: PaymentMethod[] = PAYMENT_GATEWAYS.filter((g) => {
+  const gatewayMinAmount = (g: GatewayDescriptor): number =>
+    gatewayStatus[g.id]?.minAmountSAR ?? g.minAmountSAR ?? 0;
+  const activeGateways = PAYMENT_GATEWAYS.filter((g) => {
     const status = gatewayStatus[g.id];
     return (
       !!status?.connected &&
       status.enabled !== false &&
-      cartTotal >= (status.minAmountSAR ?? g.minAmountSAR ?? 0) &&
       cartTotal <= (g.maxAmountSAR ?? Infinity)
     );
-  }).map((g) => ({ id: g.id, name: g.name, enabled: true }));
+  });
+  const gatewayMethods: PaymentMethod[] = activeGateways
+    .filter((g) => cartTotal >= gatewayMinAmount(g))
+    .map((g) => ({ id: g.id, name: g.name, enabled: true }));
+  // تحت الحد الأدنى: تُعرض معطّلة مع ذكر الحد، ولا تدخل availableMethods
+  // حتى لا تُختار تلقائياً.
+  const belowMinimumGateways = activeGateways.filter(
+    (g) => cartTotal < gatewayMinAmount(g),
+  );
   // إمكان المربوطة بالـ API تُخفي نسختها اليدوية حتى لو كان الإجمالي خارج
   // حدودها: الحدود من إمكان نفسها، فالرابط اليدوي لن يتجاوزها.
   const emkanApiActive =
@@ -933,6 +945,31 @@ const Checkout: React.FC = () => {
                               </div>
                             </label>
                           ))}
+                        {belowMinimumGateways.map((g) => (
+                          <label
+                            key={g.id}
+                            className="payment-option payment-option-disabled"
+                          >
+                            <input
+                              type="radio"
+                              name="paymentMethod"
+                              value={g.id}
+                              checked={false}
+                              readOnly
+                              disabled
+                            />
+                            <div className="option-content">
+                              <PaymentMethodMedia methodId={g.id} />
+                              <div>
+                                <strong>{g.name}</strong>
+                                <span className="option-minimum">
+                                  الحد الأدنى للطلب بهذه الطريقة{" "}
+                                  {gatewayMinAmount(g)} ريال
+                                </span>
+                              </div>
+                            </div>
+                          </label>
+                        ))}
                       </div>
 
                       {availableMethods.length === 0 && (

@@ -186,6 +186,28 @@
   background: rgba(var(--primary-rgb), 0.05);
 }
 
+/* طريقة متصلة لكن إجمالي السلة تحت حدّها الأدنى */
+.payment-option-disabled {
+  cursor: not-allowed;
+  background: var(--bg-light);
+}
+
+.payment-option-disabled:hover {
+  border-color: var(--border);
+}
+
+/* الباهت هو الشعار والاسم فقط: رسالة الحد الأدنى تبقى مقروءة */
+.payment-option-disabled input,
+.payment-option-disabled .payment-logo-wrap,
+.payment-option-disabled strong {
+  opacity: 0.5;
+}
+
+.payment-option-disabled .option-minimum {
+  color: var(--text);
+  font-weight: 500;
+}
+
 .payment-option input {
   width: 20px;
   height: 20px;

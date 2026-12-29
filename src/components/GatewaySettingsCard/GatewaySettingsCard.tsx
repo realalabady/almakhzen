@@ -338,8 +338,8 @@ const GatewaySettingsCard: React.FC<Props> = ({ gateway }) => {
 
           {gateway.minAmountSAR && (
             <p className="field-hint">
-              لا تظهر هذه الطريقة للعميل إذا كان إجمالي السلة أقل من{" "}
-              {gateway.minAmountSAR} ر.س — وهو حدّ المزوّد نفسه.
+              إذا كان إجمالي السلة أقل من {gateway.minAmountSAR} ر.س تظهر هذه
+              الطريقة للعميل معطّلة مع ذكر الحد الأدنى — وهو حدّ المزوّد نفسه.
             </p>
           )}
 

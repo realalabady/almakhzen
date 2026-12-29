@@ -61,7 +61,7 @@ export interface GatewayDescriptor {
   /** أيقونة بديلة تُرسم حتى يوصل ملف الشعار الرسمي */
   fallbackIcon: LucideIcon;
   credentialFields: readonly GatewayCredentialField[];
-  /** الحد الأدنى لمبلغ الطلب بالريال. تحت هذا الحد تُخفى البوابة من الـ checkout. */
+  /** الحد الأدنى لمبلغ الطلب بالريال. تحت هذا الحد تظهر البوابة معطّلة في الـ checkout. */
   minAmountSAR?: number;
   maxAmountSAR?: number;
   /** redirect = يخرج العميل من الموقع ويعود إلى /payment/return/:gateway */
