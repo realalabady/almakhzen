@@ -101,6 +101,8 @@ export function parseEmkanPaymentUrl(raw: string): string {
 interface EmkanEnvelope {
   code?: string | number;
   description?: string;
+  /** بديل description حين ترفض البوابة الطلب قبل وصوله إلى الخدمة */
+  moreInformation?: string;
 }
 
 /** آخر أربعة أرقام من رمز الخطأ، مثل BNPLO-2003. */
@@ -111,7 +113,8 @@ const emkanErrorCode = (error: unknown): string => {
 };
 
 const emkanDescription = (body: unknown): string => {
-  const text = (body as EmkanEnvelope | null)?.description;
+  const envelope = body as EmkanEnvelope | null;
+  const text = envelope?.description ?? envelope?.moreInformation;
   return typeof text === "string" ? text.trim().slice(0, 300) : "";
 };
 
@@ -119,7 +122,12 @@ async function emkanRequest<T extends EmkanEnvelope>(
   path: string,
   creds: GatewayCredentials,
   environment: GatewayContext["environment"],
-  options: { method?: "GET" | "POST"; body?: unknown; callerRef: string },
+  options: {
+    method?: "GET" | "POST";
+    body?: unknown;
+    callerRef: string;
+    headers?: Record<string, string>;
+  },
 ): Promise<T> {
   const basic = Buffer.from(`${creds.username}:${creds.password}`).toString(
     "base64",
@@ -129,6 +137,7 @@ async function emkanRequest<T extends EmkanEnvelope>(
     channel: "BNPL",
     language: "AR",
     "caller-reference-number": options.callerRef,
+    ...options.headers,
   };
 
   let res: T;
@@ -188,6 +197,7 @@ interface MerchantConfigResponse extends EmkanEnvelope {
   orderUpperLimit?: number;
   orderLowerLimit?: number;
   serviceStatus?: string | null;
+  merchantCode?: string;
 }
 
 interface OrderCreateResponse extends EmkanEnvelope {
@@ -199,6 +209,20 @@ interface OrderStatusResponse extends EmkanEnvelope {
   orderCode?: string;
   statusCode?: string;
 }
+
+/** نداء قراءة: يُثبت الدخول ورقم التاجر معاً، ويحمل رمز التاجر. */
+const fetchMerchantConfig = (
+  creds: GatewayCredentials,
+  environment: GatewayContext["environment"],
+): Promise<MerchantConfigResponse> =>
+  emkanRequest<MerchantConfigResponse>(
+    `/bnpl/partner-management/v1/${encodeURIComponent(
+      creds.merchantId,
+    )}/merchantConfig`,
+    creds,
+    environment,
+    { callerRef: randomUUID() },
+  );
 
 // ==================== المحوّل ====================
 
@@ -212,18 +236,10 @@ export const emkanAdapter: GatewayAdapter = {
     return error instanceof GatewayAuthError;
   },
 
-  /** merchantConfig نداء قراءة حقيقي: يُثبت الدخول ورقم التاجر معاً. */
   async testConnection(creds, ctx): Promise<TestConnectionResult> {
     let config: MerchantConfigResponse;
     try {
-      config = await emkanRequest<MerchantConfigResponse>(
-        `/bnpl/partner-management/v1/${encodeURIComponent(
-          creds.merchantId,
-        )}/merchantConfig`,
-        creds,
-        ctx.environment,
-        { callerRef: randomUUID() },
-      );
+      config = await fetchMerchantConfig(creds, ctx.environment);
     } catch (error) {
       const detail = describeGatewayError(error);
       return {
@@ -262,6 +278,17 @@ export const emkanAdapter: GatewayAdapter = {
       );
     }
 
+    // رمز التاجر ترويسة إلزامية هنا (الجدول 5)، بخلاف بقية النداءات. يُقرأ من
+    // إمكان نفسها بدل أن يُطلب من الأدمن حقلاً رابعاً.
+    const { merchantCode: rawCode } = await fetchMerchantConfig(
+      creds,
+      ctx.environment,
+    );
+    const merchantCode = String(rawCode ?? "").trim();
+    if (!merchantCode) {
+      throw new Error("إمكان لم تُرجع رمز التاجر (merchantCode) لهذا الحساب.");
+    }
+
     const res = await emkanRequest<OrderCreateResponse>(
       "/bnpl/bff/v1/order-create",
       creds,
@@ -270,6 +297,10 @@ export const emkanAdapter: GatewayAdapter = {
         method: "POST",
         // إعادة استخدام المرجع تُرجع الردّ نفسه: طلبنا الواحد ⇒ طلب إمكان واحد
         callerRef: input.orderRef,
+        headers: {
+          MERCHANT_CODE: merchantCode,
+          "origin-source-channel": merchantCode,
+        },
         body: {
           orderId: input.orderRef,
           merchantId: creds.merchantId,

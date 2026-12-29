@@ -79,7 +79,9 @@ const emkanErrorCode = (error) => {
     return ((_b = /(\d{4})$/.exec(String(code !== null && code !== void 0 ? code : ""))) === null || _b === void 0 ? void 0 : _b[1]) || "";
 };
 const emkanDescription = (body) => {
-    const text = body === null || body === void 0 ? void 0 : body.description;
+    var _a;
+    const envelope = body;
+    const text = (_a = envelope === null || envelope === void 0 ? void 0 : envelope.description) !== null && _a !== void 0 ? _a : envelope === null || envelope === void 0 ? void 0 : envelope.moreInformation;
     return typeof text === "string" ? text.trim().slice(0, 300) : "";
 };
 async function emkanRequest(path, creds, environment, options) {
@@ -90,6 +92,7 @@ async function emkanRequest(path, creds, environment, options) {
         channel: "BNPL",
         language: "AR",
         "caller-reference-number": options.callerRef,
+        ...options.headers,
     };
     let res;
     try {
@@ -134,6 +137,8 @@ async function emkanRequest(path, creds, environment, options) {
     }
     return res;
 }
+/** نداء قراءة: يُثبت الدخول ورقم التاجر معاً، ويحمل رمز التاجر. */
+const fetchMerchantConfig = (creds, environment) => emkanRequest(`/bnpl/partner-management/v1/${encodeURIComponent(creds.merchantId)}/merchantConfig`, creds, environment, { callerRef: (0, crypto_1.randomUUID)() });
 // ==================== المحوّل ====================
 exports.emkanAdapter = {
     id: "emkan",
@@ -143,11 +148,10 @@ exports.emkanAdapter = {
     isAuthError(error) {
         return error instanceof gatewayTypes_1.GatewayAuthError;
     },
-    /** merchantConfig نداء قراءة حقيقي: يُثبت الدخول ورقم التاجر معاً. */
     async testConnection(creds, ctx) {
         let config;
         try {
-            config = await emkanRequest(`/bnpl/partner-management/v1/${encodeURIComponent(creds.merchantId)}/merchantConfig`, creds, ctx.environment, { callerRef: (0, crypto_1.randomUUID)() });
+            config = await fetchMerchantConfig(creds, ctx.environment);
         }
         catch (error) {
             const detail = (0, gatewayHttp_1.describeGatewayError)(error);
@@ -176,10 +180,21 @@ exports.emkanAdapter = {
         if (!mobileNumber) {
             throw new gatewayTypes_1.GatewayDeclinedError("إمكان تتطلب رقم جوال سعودي يبدأ بـ 05. صحّح الرقم أو اختر طريقة أخرى.");
         }
+        // رمز التاجر ترويسة إلزامية هنا (الجدول 5)، بخلاف بقية النداءات. يُقرأ من
+        // إمكان نفسها بدل أن يُطلب من الأدمن حقلاً رابعاً.
+        const { merchantCode: rawCode } = await fetchMerchantConfig(creds, ctx.environment);
+        const merchantCode = String(rawCode !== null && rawCode !== void 0 ? rawCode : "").trim();
+        if (!merchantCode) {
+            throw new Error("إمكان لم تُرجع رمز التاجر (merchantCode) لهذا الحساب.");
+        }
         const res = await emkanRequest("/bnpl/bff/v1/order-create", creds, ctx.environment, {
             method: "POST",
             // إعادة استخدام المرجع تُرجع الردّ نفسه: طلبنا الواحد ⇒ طلب إمكان واحد
             callerRef: input.orderRef,
+            headers: {
+                MERCHANT_CODE: merchantCode,
+                "origin-source-channel": merchantCode,
+            },
             body: {
                 orderId: input.orderRef,
                 merchantId: creds.merchantId,
